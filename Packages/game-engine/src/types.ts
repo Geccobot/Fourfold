@@ -31,7 +31,7 @@ export type EffectTrigger =
   | "onReveal" | "onCardDrawn" | "onCardDiscarded"
   | "onCreatureDestroyed" | "onCreatureSacrificed"
   | "onCreatureMoved" | "onScoreReduced" | "onSupportRemoved"
-  | "onSpellPrevented" | "onSpellResolved"
+  | "onSpellPrevented" | "onSpellResolved" | "onSpellPlayed"
   | "onTurnStart" | "onTurnEnd";
 
 export type EventRelationship = "self" | "friendly" | "enemy" | "any";
@@ -48,29 +48,31 @@ export interface GameplayEvent {
   fromModuleId?: number;
   toModuleId?: number;
   amount?: number;
+  eligibleListenerIds?: string[];
 }
 
 export type CreatureSelector =
   | "selected" | "secondary" | "source" | "event-card"
   | "friendly-in-source-module" | "enemy-in-opposing-module"
-  | "friendly-in-source-lane" | "enemy-in-source-lane";
+  | "friendly-in-source-lane" | "enemy-in-source-lane" | "friendly-in-event-destination";
 
 export type EffectAction = (
   | { type: "reduce-score"; amount: number; target?: CreatureSelector; friendly?: boolean }
-  | { type: "increase-score"; amount: number; target?: CreatureSelector }
+  | { type: "increase-score"; amount: number; enemy?: boolean; target?: CreatureSelector }
   | { type: "reveal-creature"; target?: CreatureSelector }
-  | { type: "move-creature"; target?: CreatureSelector }
+  | { type: "move-creature"; cyclic?: boolean; target?: CreatureSelector }
   | { type: "move-enemy-creature"; target?: CreatureSelector }
   | { type: "prevent-spell" | "return-spell-to-hand"; relationship?: "friendly" | "enemy" }
+  | { type: "reorder-deck"; amount: number }
   | { type: "protect-module" }
   | { type: "draw-cards"; amount: number; player?: "self" | "opponent" }
   | { type: "destroy-creature"; maxScore?: number; target?: CreatureSelector }
   | { type: "sacrifice-creature"; target?: CreatureSelector }
   | { type: "remove-support" }
   | { type: "discard-cards"; amount: number; player: "self" | "opponent" }
-  | { type: "return-to-hand"; cardType: "creature" | "support"; target?: CreatureSelector }
+  | { type: "return-to-hand"; cardType: "creature" | "support"; relationship?: "friendly" | "enemy"; target?: CreatureSelector }
   | { type: "swap-creatures" }
-  | { type: "lock-module"; duration: "round" | number }
+  | { type: "lock-module"; preventedSpellModule?: boolean; sourceModule?: boolean; duration: "round" | number }
 ) & {
   // If true, skip this action unless the immediately preceding action succeeded.
   requiresPreviousSuccess?: boolean;
@@ -83,6 +85,7 @@ export interface CardEffect {
   relationship?: EventRelationship;
   maxTriggersPerTurn?: number;
   excludeSelfEvent?: boolean;
+  destinationInFriendlyLane?: boolean;
   actions: EffectAction[];
 }
 
@@ -193,7 +196,8 @@ export type ResolutionEventType =
   | "card-returned-to-hand"
   | "cards-discarded"
   | "module-locked"
-  | "trigger-activated";
+  | "trigger-activated"
+  | "deck-reordered";
 
 export interface ResolutionEvent {
   targetSpellId?: string;
@@ -235,7 +239,30 @@ export type ResourceEffect = {
   sourceCardId: string;
 };
 
+export interface PendingDecision {
+  type: "reorder-deck";
+  id: string;
+  player: PlayerId;
+  sourceCardId: string;
+  cardInstanceIds: string[];
+}
+
+export interface ResolutionContinuation {
+  queue: QueuedEffect[];
+  cursor: number;
+  processed: number;
+  endPending: boolean;
+  emptySpellsFinished: boolean;
+  started: string[];
+  completed: string[];
+  remaining: [string, number][];
+  current: { queued: QueuedEffect; source: EffectSource; actionIndex: number; preventedModuleId?: number };
+  finishTurn: boolean;
+}
+
 export interface GameState {
+  pendingDecision?: PendingDecision;
+  resolutionContinuation?: ResolutionContinuation;
   modules: Module[];
   activePlayer: PlayerId;
   phase: Phase;
