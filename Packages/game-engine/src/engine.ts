@@ -1,6 +1,12 @@
 
-
 import { resolveEffects } from "./effects";
+
+import {
+  createCreature,
+  createSpell,
+  createSupport,
+  getCardType,
+} from "./cards";
 
 import type {
   ActionPhase,
@@ -11,16 +17,20 @@ import type {
   LaneScores,
   Module,
   PendingAction,
+  PendingSpell,
   Phase,
   PlayerId,
   ResolutionEvent,
   RoundResult,
+  Support,
 } from "./types";
 
 export const LANE_COUNT = 3;
 
 export function getOpponent(player: PlayerId): PlayerId {
-  return player === "player1" ? "player2" : "player1";
+  return player === "player1"
+    ? "player2"
+    : "player1";
 }
 
 export function createGame(): GameState {
@@ -33,6 +43,7 @@ export function createGame(): GameState {
           ? "player1"
           : "player2",
       creatures: [],
+      supports: [],
       protectedFromReduction: false,
     })
   );
@@ -44,6 +55,9 @@ export function createGame(): GameState {
     round: 1,
     turn: 1,
     pendingActions: [],
+    pendingSpells: [],
+    resolvedCards: [],
+    resourceEffects: [],
     lastTurnEvents: [],
   };
 }
@@ -85,17 +99,62 @@ function validateAction(
   return state.phase as ActionPhase;
 }
 
+function requireModule(
+  state: GameState,
+  moduleId: number
+): Module {
+  const module = state.modules.find(
+    (item) => item.id === moduleId
+  );
+
+  if (!module) {
+    throw new Error("Module does not exist.");
+  }
+
+  if (module.lockedThroughTurn === "round" ||
+      (typeof module.lockedThroughTurn === "number" && state.turn <= module.lockedThroughTurn)) {
+    throw new Error("Module is locked.");
+  }
+  return module;
+}
+
+function isCardInPlay(
+  state: GameState,
+  instanceId: string
+): boolean {
+  return (
+    state.modules.some(
+      (module) =>
+        module.creatures.some(
+          (card) => card.id === instanceId
+        ) ||
+        (module.supports ?? []).some(
+          (card) => card.id === instanceId
+        )
+    ) ||
+    (state.pendingSpells ?? []).some(
+      (card) => card.id === instanceId
+    ) ||
+    (state.resolvedCards ?? []).some(
+      (card) => card.id === instanceId
+    )
+  );
+}
+
 function completeTurn(state: GameState): GameState {
   const revealEvents: ResolutionEvent[] = [];
 
   const modules = state.modules.map((module) => ({
     ...module,
+
     creatures: module.creatures.map((creature) => {
       if (!creature.revealed) {
         revealEvents.push({
           type: "creature-revealed",
           turn: state.turn,
           sourceCreatureId: creature.id,
+          sourceCardId: creature.id,
+          sourceCardType: "creature",
           moduleId: module.id,
           message:
             `${creature.name} was revealed ` +
@@ -108,27 +167,115 @@ function completeTurn(state: GameState): GameState {
         revealed: true,
       };
     }),
+
+    supports: (module.supports ?? []).map(
+      (support) => {
+        if (!support.revealed) {
+          revealEvents.push({
+            type: "support-revealed",
+            turn: state.turn,
+            sourceCardId: support.id,
+            sourceCardType: "support",
+            moduleId: module.id,
+            player: support.owner,
+            message:
+              `${support.name} was revealed ` +
+              `in Module ${module.id + 1}.`,
+          });
+        }
+
+        return {
+          ...support,
+          revealed: true,
+        };
+      }
+    ),
   }));
+
+  const pendingSpells = (
+    state.pendingSpells ?? []
+  ).map((spell) => {
+    if (!spell.revealed) {
+      revealEvents.push({
+        type: "spell-revealed",
+        turn: state.turn,
+        sourceCardId: spell.id,
+        sourceCardType: "spell",
+        moduleId: spell.moduleId,
+        player: spell.owner,
+        message:
+          `${spell.name} was revealed ` +
+          `in Module ${spell.moduleId + 1}.`,
+      });
+    }
+
+    return {
+      ...spell,
+      revealed: true,
+    };
+  });
 
   const revealedState: GameState = {
     ...state,
     phase: "resolution",
     modules,
+    pendingSpells,
     lastTurnEvents: revealEvents,
+    gameplayEvents: [],
   };
 
-  const resolvedState = resolveEffects(revealedState);
+  const resolvedState = resolveEffects(
+    revealedState, [], true, true
+  );
+
+  const resolvedSpells =
+    resolvedState.pendingSpells ?? [];
+
+  const spellEvents: ResolutionEvent[] =
+    resolvedSpells.map((spell) => ({
+      type: "spell-resolved",
+      turn: state.turn,
+      sourceCardId: spell.id,
+      sourceCardType: "spell",
+      player: spell.owner,
+      moduleId: spell.moduleId,
+      message:
+        `${spell.name} finished resolving.`,
+    }));
 
   return {
     ...resolvedState,
-    activePlayer: getOpponent(state.activePlayer),
+
+    activePlayer: getOpponent(
+      state.activePlayer
+    ),
+
     phase: "primary-action",
     turn: state.turn + 1,
+    triggerCounts: {},
+
     pendingActions: [],
+    pendingSpells: [],
+
+    resolvedCards: [
+      ...(resolvedState.resolvedCards ?? []),
+      ...resolvedSpells.map((spell) => ({
+        id: spell.id,
+        cardId: spell.cardId,
+        owner: spell.owner,
+      })),
+    ],
+
+    lastTurnEvents: [
+      ...resolvedState.lastTurnEvents,
+      ...spellEvents,
+    ],
   };
 }
 
-function advancePhase(state: GameState): GameState {
+function advancePhase(
+  state: GameState
+): GameState {
   let nextPhase: Phase;
 
   switch (state.phase) {
@@ -185,13 +332,10 @@ export function placeCreature(
 ): GameState {
   const phase = validateAction(state, player);
 
-  const module = state.modules.find(
-    (item) => item.id === moduleId
+  const module = requireModule(
+    state,
+    moduleId
   );
-
-  if (!module) {
-    throw new Error("Module does not exist.");
-  }
 
   if (module.owner !== player) {
     throw new Error(
@@ -200,12 +344,15 @@ export function placeCreature(
   }
 
   if (
-    state.modules.some((item) =>
-      item.creatures.some(
-        (existing) => existing.id === creature.id
-      )
-    )
+    creature.owner &&
+    creature.owner !== player
   ) {
+    throw new Error(
+      "Cannot play another player's creature."
+    );
+  }
+
+  if (isCardInPlay(state, creature.id)) {
     throw new Error(
       "Creature is already in play."
     );
@@ -222,6 +369,7 @@ export function placeCreature(
 
   return advancePhase({
     ...state,
+
     modules: state.modules.map((item) =>
       item.id === moduleId
         ? {
@@ -230,6 +378,7 @@ export function placeCreature(
               ...item.creatures,
               {
                 ...creature,
+                owner: player,
                 currentScore:
                   creature.currentScore ??
                   creature.baseScore,
@@ -239,11 +388,187 @@ export function placeCreature(
           }
         : item
     ),
+
     pendingActions: [
       ...state.pendingActions,
       action,
     ],
   });
+}
+
+export function castSpell(
+  state: GameState,
+  player: PlayerId,
+  moduleId: number,
+  spell: PendingSpell,
+  targets: EffectTargets = {}
+): GameState {
+  const phase = validateAction(state, player);
+
+  requireModule(state, moduleId);
+
+  if (spell.owner !== player) {
+    throw new Error(
+      "Cannot play another player's spell."
+    );
+  }
+
+  if (getCardType(spell.cardId) !== "spell") {
+    throw new Error(
+      "Card is not a spell."
+    );
+  }
+
+  if (isCardInPlay(state, spell.id)) {
+    throw new Error(
+      "Card is already in play."
+    );
+  }
+
+  const action: PendingAction = {
+    player,
+    phase,
+    type: "cast-spell",
+    cardId: spell.id,
+    moduleId,
+    targets: { ...targets },
+  };
+
+  return advancePhase({
+    ...state,
+
+    pendingSpells: [
+      ...(state.pendingSpells ?? []),
+      {
+        ...spell,
+        moduleId,
+        revealed: false,
+      },
+    ],
+
+    pendingActions: [
+      ...state.pendingActions,
+      action,
+    ],
+  });
+}
+
+export function placeSupport(
+  state: GameState,
+  player: PlayerId,
+  moduleId: number,
+  support: Support,
+  targets: EffectTargets = {}
+): GameState {
+  const phase = validateAction(state, player);
+
+  requireModule(state, moduleId);
+
+  if (support.owner !== player) {
+    throw new Error(
+      "Cannot play another player's support."
+    );
+  }
+
+  if (
+    getCardType(support.cardId) !== "support"
+  ) {
+    throw new Error(
+      "Card is not a support."
+    );
+  }
+
+  if (isCardInPlay(state, support.id)) {
+    throw new Error(
+      "Card is already in play."
+    );
+  }
+
+  const action: PendingAction = {
+    player,
+    phase,
+    type: "place-support",
+    cardId: support.id,
+    moduleId,
+    targets: { ...targets },
+  };
+
+  return advancePhase({
+    ...state,
+
+    modules: state.modules.map((module) =>
+      module.id === moduleId
+        ? {
+            ...module,
+            supports: [
+              ...(module.supports ?? []),
+              {
+                ...support,
+                revealed: false,
+              },
+            ],
+          }
+        : module
+    ),
+
+    pendingActions: [
+      ...state.pendingActions,
+      action,
+    ],
+  });
+}
+
+export function playCard(
+  state: GameState,
+  player: PlayerId,
+  moduleId: number,
+  cardId: string,
+  instanceId: string,
+  targets: EffectTargets = {}
+): GameState {
+  const type = getCardType(cardId);
+
+  switch (type) {
+    case "creature":
+      return placeCreature(
+        state,
+        player,
+        moduleId,
+        createCreature(
+          cardId,
+          instanceId,
+          player
+        ),
+        targets
+      );
+
+    case "spell":
+      return castSpell(
+        state,
+        player,
+        moduleId,
+        createSpell(
+          cardId,
+          instanceId,
+          player,
+          moduleId
+        ),
+        targets
+      );
+
+    case "support":
+      return placeSupport(
+        state,
+        player,
+        moduleId,
+        createSupport(
+          cardId,
+          instanceId,
+          player
+        ),
+        targets
+      );
+  }
 }
 
 export function getModuleScore(
@@ -313,7 +638,10 @@ export function getLaneWinner(
   state: GameState,
   laneId: number
 ): PlayerId | null {
-  const scores = getLaneScores(state, laneId);
+  const scores = getLaneScores(
+    state,
+    laneId
+  );
 
   if (scores.player1 > scores.player2) {
     return "player1";
@@ -342,6 +670,7 @@ export function getRoundResult(
     player1: lanes.filter(
       (lane) => lane.winner === "player1"
     ).length,
+
     player2: lanes.filter(
       (lane) => lane.winner === "player2"
     ).length,
@@ -351,7 +680,9 @@ export function getRoundResult(
 
   if (lanesWon.player1 > lanesWon.player2) {
     winner = "player1";
-  } else if (lanesWon.player2 > lanesWon.player1) {
+  } else if (
+    lanesWon.player2 > lanesWon.player1
+  ) {
     winner = "player2";
   }
 
