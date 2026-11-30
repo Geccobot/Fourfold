@@ -4,6 +4,7 @@ import cardsRoutes from "./routes/cards.js";
 import databaseRoutes from "./routes/database.js";
 import decksRoutes from "./routes/decks.js";
 import cors from "@fastify/cors";
+import { matchRoutes } from "./routes/matches.js";
 
 const app = Fastify({
     logger: true,
@@ -30,6 +31,10 @@ app.register(databaseRoutes, {
 
 app.register(decksRoutes, {
     prefix: "/api/decks",
+});
+
+app.register(matchRoutes, {
+    prefix: "/api",
 });
 
 export default app;
