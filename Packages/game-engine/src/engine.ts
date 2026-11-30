@@ -1,5 +1,5 @@
 
-import { resolveEffects } from "./effects";
+import { resolveEffects, submitEffectDecision } from "./effects";
 
 import {
   createCreature,
@@ -65,6 +65,7 @@ export function createGame(): GameState {
 export function getCurrentActor(
   state: GameState
 ): PlayerId | null {
+  if (state.pendingDecision) return null;
   switch (state.phase) {
     case "primary-action":
     case "final-response":
@@ -225,11 +226,20 @@ function completeTurn(state: GameState): GameState {
   };
 
   const resolvedState = resolveEffects(
-    revealedState, [], true, true
+    revealedState, (state.pendingSpells ?? []).map(spell => ({
+      type: "onSpellPlayed" as const, round: state.round, turn: state.turn,
+      player: spell.owner, card: {id:spell.id, cardId:spell.cardId, owner:spell.owner}, moduleId:spell.moduleId,
+      eligibleListenerIds: state.modules.flatMap(m => [...m.creatures, ...(m.supports ?? [])]).filter(c => c.revealed).map(c=>c.id),
+    })), true, true
   );
 
-  const resolvedSpells =
-    resolvedState.pendingSpells ?? [];
+  return finishResolvedTurn(resolvedState);
+}
+
+function finishResolvedTurn(resolvedState: GameState): GameState {
+  if (resolvedState.pendingDecision) return resolvedState;
+  const state = resolvedState;
+  const resolvedSpells = resolvedState.pendingSpells ?? [];
 
   const spellEvents: ResolutionEvent[] =
     resolvedSpells.map((spell) => ({
@@ -697,4 +707,10 @@ export function getRoundWinner(
   state: GameState
 ): PlayerId | null {
   return getRoundResult(state).winner;
+}
+
+export function submitGameDecision(state: GameState, player: PlayerId, decisionId: string, order: readonly string[]): GameState {
+  const finishTurn = state.resolutionContinuation?.finishTurn;
+  const result = submitEffectDecision(state,player,decisionId,order);
+  return finishTurn ? finishResolvedTurn(result) : result;
 }

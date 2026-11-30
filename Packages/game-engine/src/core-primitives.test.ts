@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";http://127.0.0.1:54783/signin?nonce=2YgEBxnr4tp4pSQKOLjP3w==
+import { afterEach, describe, expect, it } from "vitest";
 import { CARD_REGISTRY, createCreature } from "./cards";
 import { createGame, playCard, passAction } from "./engine";
 import type { CardDefinition, EffectAction, GameState } from "./types";

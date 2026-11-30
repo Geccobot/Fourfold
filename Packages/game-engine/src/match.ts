@@ -6,6 +6,7 @@ import {
   getRoundResult,
   passAction,
   playCard,
+  submitGameDecision,
 } from "./engine";
 
 import { getCardType } from "./cards";
@@ -40,6 +41,7 @@ export const TURNS_PER_ROUND = 3;
 export const WINS_TO_FINISH = 2;
 
 export type MatchStatus = "playing" | "finished";
+export type MatchEndReason = "round-victory" | "resource-exhaustion" | "mutual-exhaustion";
 
 export interface CompletedRound {
   round: number;
@@ -63,6 +65,7 @@ export interface MatchState {
   completedRounds: CompletedRound[];
   status: MatchStatus;
   winner: PlayerId | null;
+  endReason?: MatchEndReason;
 }
 
 function otherPlayer(player: PlayerId): PlayerId {
@@ -169,6 +172,7 @@ function beginTurn(game: GameState, players: MatchState["players"]): {game: Game
     if (card) events.push({type: "onCardDrawn", round: game.round, turn: game.turn, player, card});
   }
   const {resolutionResources, ...resolved} = resolveEffects({...game, resolutionResources: resources}, events, false);
+  if (resolved.pendingDecision) return {game:resolved,players:resolutionResources ?? resources};
   const finalPlayers = processResolvedCards(resolutionResources ?? resources, resolved);
   return {game: {...resolved, resolvedCards: [], resourceEffects: []}, players: finalPlayers};
 }
@@ -303,6 +307,21 @@ function discardBattlefield(
 // MATCH PROGRESSION
 // =========================
 
+function finishIfExhausted(match: MatchState): MatchState {
+  const exhausted = (player: PlayerId) =>
+    match.players[player].hand.length === 0 &&
+    match.players[player].deck.length === 0;
+  const p1 = exhausted("player1");
+  const p2 = exhausted("player2");
+  if (!p1 && !p2) return match;
+  return {
+    ...match,
+    status: "finished",
+    winner: p1 && p2 ? null : p1 ? "player2" : "player1",
+    endReason: p1 && p2 ? "mutual-exhaustion" : "resource-exhaustion",
+  };
+}
+
 function completeAction(
   match: MatchState,
   updatedGame: GameState
@@ -348,8 +367,12 @@ function completeAction(
     ],
   };
 
+  const resolvedMatch = { ...match, game: resolvedGame, players: resolvedPlayers };
+
   // A new turn begins within the current round.
   if (resolvedGame.turn <= TURNS_PER_ROUND) {
+    const checked = finishIfExhausted(resolvedMatch);
+    if (checked.status === "finished") return checked;
     return {
       ...match,
       ...beginTurn(resolvedGame, resolvedPlayers),
@@ -397,8 +420,12 @@ function completeAction(
       completedRounds,
       status: "finished",
       winner,
+      endReason: "round-victory",
     };
   }
+
+  const checked = finishIfExhausted({ ...resolvedMatch, roundWins, completedRounds });
+  if (checked.status === "finished") return checked;
 
   // Move creatures and supports into their
   // original owners' discard piles.
@@ -600,4 +627,13 @@ export function getPlayerCardCounts(
       battlefield +
       resources.discard.length,
   };
+}
+
+export function submitMatchDecision(match: MatchState, player: PlayerId, decisionId: string, order: readonly string[]): MatchState {
+  if (match.status === "finished") throw new Error("The match has already ended.");
+  const finishTurn = match.game.resolutionContinuation?.finishTurn;
+  const result = submitGameDecision({...match.game,resolutionResources:match.players},player,decisionId,order);
+  if (finishTurn || result.pendingDecision) return completeAction(match,result);
+  const {resolutionResources,...game} = result;
+  return {...match,game:{...game,resolvedCards:[],resourceEffects:[]},players:processResolvedCards(resolutionResources ?? match.players,game)};
 }

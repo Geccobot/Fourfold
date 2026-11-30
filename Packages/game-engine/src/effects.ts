@@ -272,16 +272,20 @@ export function resolveEffects(
   includeReveal = true,
   includeTurnEnd = false
 ): GameState {
+  if (state.pendingDecision) throw new Error("A decision is pending.");
+  const saved = state.resolutionContinuation;
   const next = cloneState(state);
-  const queue = includeReveal ? collectEffects(next) : [];
+  delete next.resolutionContinuation;
+  const queue = saved ? [...saved.queue] : includeReveal ? collectEffects(next) : [];
   const counts = new Map<string, number>(Object.entries(next.triggerCounts ?? {}));
-  let cursor = next.gameplayEvents!.length;
-  let processed = 0;
-  let endPending = includeTurnEnd;
-  const started = new Set<string>();
-  const completed = new Set<string>();
-  const remaining = new Map<string, number>();
-  for (const q of queue) if (q.source?.type === "spell") remaining.set(q.source.id, (remaining.get(q.source.id) ?? 0) + 1);
+  let cursor = saved?.cursor ?? next.gameplayEvents!.length;
+  let processed = saved?.processed ?? 0;
+  let endPending = saved?.endPending ?? includeTurnEnd;
+  const started = new Set<string>(saved?.started);
+  const completed = new Set<string>(saved?.completed);
+  const remaining = new Map<string, number>(saved?.remaining);
+  if (!saved) for (const q of queue) if (q.source?.type === "spell") remaining.set(q.source.id, (remaining.get(q.source.id) ?? 0) + 1);
+  let resumed = saved?.current;
   function finishSpell(id: string) {
     const spell = next.pendingSpells?.find(s => s.id === id);
     if (!spell || completed.has(id)) return;
@@ -300,6 +304,8 @@ export function resolveEffects(
         if (!source) continue;
         CARD_REGISTRY[card.cardId]?.effects.forEach((effect, effectIndex) => {
           if (effect.trigger !== event.type) return;
+          if (event.eligibleListenerIds && !event.eligibleListenerIds.includes(card.id)) return;
+          if (effect.destinationInFriendlyLane && !next.modules.some(m => m.id === event.toModuleId && m.owner === source.owner && m.id % 3 === source.moduleId % 3)) return;
           if (effect.excludeSelfEvent && event.card?.id === card.id) return;
           const relationship = effect.relationship ?? "any";
           if (relationship === "self" && event.card?.id !== card.id) return;
@@ -338,23 +344,25 @@ export function resolveEffects(
     });
   }
 
-  let emptySpellsFinished = !includeReveal;
-  while (queue.length || endPending || !emptySpellsFinished) {
-    if (!emptySpellsFinished && queue[0]?.timing !== "interaction") {
+  let emptySpellsFinished = saved?.emptySpellsFinished ?? !includeReveal;
+  while (resumed || queue.length || endPending || !emptySpellsFinished) {
+    if (!resumed && !emptySpellsFinished && queue[0]?.timing !== "interaction") {
       emptySpellsFinished = true;
       for (const spell of next.pendingSpells ?? []) if (!remaining.has(spell.id)) finishSpell(spell.id);
       drainEvents();
     }
-    if (!queue.length) {
+    if (!resumed && !queue.length) {
       if (!endPending) break;
       endPending = false;
       next.gameplayEvents!.push({type: "onTurnEnd", round: next.round, turn: next.turn, player: next.activePlayer});
       drainEvents();
       continue;
     }
-    if (++processed > 1000) throw new Error("Effect resolution limit exceeded.");
-    const queued = queue.shift()!;
-    const source = findEffectSource(
+    if (!resumed && ++processed > 1000) throw new Error("Effect resolution limit exceeded.");
+    const continuing = resumed;
+    resumed = undefined;
+    const queued = continuing?.queued ?? queue.shift()!;
+    const source = continuing?.source ?? findEffectSource(
       next,
       queued.source?.id ??
         queued.sourceCreatureId
@@ -364,7 +372,7 @@ export function resolveEffects(
       continue;
     }
 
-    if (queued.triggeringEvent) {
+    if (!continuing && queued.triggeringEvent) {
       const key = `${source.id}:${queued.effectIndex}`;
       const count = counts.get(key) ?? 0;
       if (count >= (queued.effect.maxTriggersPerTurn ?? Infinity)) continue;
@@ -373,18 +381,35 @@ export function resolveEffects(
     }
     if (source.type === "spell") started.add(source.id);
     const interaction = queued.effect.actions.find(a => a.type === "prevent-spell" || a.type === "return-spell-to-hand");
-    const invalidInteraction = interaction && (!validSpell(queued, ("relationship" in interaction ? interaction.relationship : undefined)) || (interaction.type === "return-spell-to-hand" && !next.resolutionResources));
+    const invalidInteraction = !continuing && interaction && (!validSpell(queued, ("relationship" in interaction ? interaction.relationship : undefined)) || (interaction.type === "return-spell-to-hand" && !next.resolutionResources));
     if (invalidInteraction) log({type: "effect-fizzled", sourceCardId: source.id, message: "No valid unresolved spell target."});
-    let previousSuccess = false;
-    for (const action of invalidInteraction ? [] : queued.effect.actions) {
+    let previousSuccess = !!continuing;
+    let preventedModuleId = continuing?.preventedModuleId;
+    const actions = invalidInteraction ? [] : queued.effect.actions;
+    for (let actionIndex = continuing?.actionIndex ?? 0; actionIndex < actions.length; actionIndex++) {
+      const action = actions[actionIndex];
       if (action.requiresPreviousSuccess && !previousSuccess) { previousSuccess = false; continue; }
+      if (action.type === "reorder-deck") {
+        const deck = next.resolutionResources?.[queued.player].deck;
+        if (!deck || !Number.isInteger(action.amount) || action.amount < 1) {
+          log({type:"effect-fizzled", sourceCardId:source.id, message:"Deck inspection unavailable."});
+          previousSuccess = false;
+          continue;
+        }
+        const ids = deck.slice(0, action.amount).map(c=>c.id);
+        if (ids.length < 2) { previousSuccess = ids.length === 1; continue; }
+        next.pendingDecision = {type:"reorder-deck", id:`${next.round}:${next.turn}:${processed}:${actionIndex}`, player:queued.player, sourceCardId:source.id, cardInstanceIds:ids};
+        next.resolutionContinuation = {queue, cursor, processed, endPending, emptySpellsFinished, started:[...started], completed:[...completed], remaining:[...remaining], current:{queued,source,actionIndex:actionIndex+1,preventedModuleId}, finishTurn:saved?.finishTurn ?? includeTurnEnd};
+        next.triggerCounts = Object.fromEntries(counts);
+        return next;
+      }
       const selector = "target" in action ? action.target : undefined;
       const sourceModule = next.modules.find(m => m.id === (findEffectSource(next, source.id)?.moduleId ?? source.moduleId));
       const opposingModule = next.modules.find(m => m.id === ((sourceModule?.id ?? 0) + 3) % 6);
       const laneOwner = selector === "friendly-in-source-lane" ? source.owner : source.owner === "player1" ? "player2" : "player1";
       const laneGroup = next.modules.find(m => m.id % 3 === sourceModule!.id % 3 && m.owner === laneOwner);
-      const group = selector === "friendly-in-source-lane" || selector === "enemy-in-source-lane" ? laneGroup : selector === "friendly-in-source-module" ? sourceModule : selector === "enemy-in-opposing-module" ? opposingModule : undefined;
-      const isGroup = selector === "friendly-in-source-lane" || selector === "enemy-in-source-lane" || selector === "friendly-in-source-module" || selector === "enemy-in-opposing-module";
+      const group = selector === "friendly-in-event-destination" ? next.modules.find(m => m.id === queued.triggeringEvent?.toModuleId) : selector === "friendly-in-source-lane" || selector === "enemy-in-source-lane" ? laneGroup : selector === "friendly-in-source-module" ? sourceModule : selector === "enemy-in-opposing-module" ? opposingModule : undefined;
+      const isGroup = selector === "friendly-in-event-destination" || selector === "friendly-in-source-lane" || selector === "enemy-in-source-lane" || selector === "friendly-in-source-module" || selector === "enemy-in-opposing-module";
       const selectedId = selector === "source" ? source.id
         : selector === "secondary" ? queued.targets.secondaryCreatureId
         : selector === "event-card" ? queued.triggeringEvent?.card?.id
@@ -392,7 +417,7 @@ export function resolveEffects(
         : action.type === "sacrifice-creature" ? queued.targets.sacrificeCreatureId ?? queued.targets.targetCreatureId
         : queued.targets.targetCreatureId;
 
-      const ids = isGroup ? (group?.creatures ?? []).filter(c => (selector === "friendly-in-source-module" || selector === "friendly-in-source-lane") ? (c.owner ?? group!.owner) === source.owner : (c.owner ?? group!.owner) !== source.owner).map(c => c.id) : [selectedId];
+      const ids = isGroup ? (group?.creatures ?? []).filter(c => (selector === "friendly-in-event-destination" || selector === "friendly-in-source-module" || selector === "friendly-in-source-lane") ? (c.owner ?? group!.owner) === source.owner : (c.owner ?? group!.owner) !== source.owner).map(c => c.id) : [selectedId];
       let anySuccess = false;
       for (const targetId of ids) {
       if (action.excludeSource && targetId === source.id) continue;
@@ -479,7 +504,7 @@ export function resolveEffects(
         case "increase-score": {
           if (
             !target ||
-            targetOwner !== queued.player || resists(target.creature, "resist-friendly-increase")
+            (action.enemy ? targetOwner === queued.player : targetOwner !== queued.player || resists(target.creature, "resist-friendly-increase"))
           ) {
             log({
               ...baseEvent,
@@ -557,8 +582,10 @@ export function resolveEffects(
 
         case "move-creature":
         case "move-enemy-creature": {
-          const destination =
-            next.modules.find(
+          const cyclicModules = next.modules.filter(m => m.owner === queued.player).sort((a,b)=>a.id-b.id);
+          const destination = action.type === "move-creature" && action.cyclic && target
+            ? cyclicModules[(cyclicModules.findIndex(m=>m.id===target.module.id)+1)%cyclicModules.length]
+            : next.modules.find(
               (module) =>
                 module.id ===
                 queued.targets
@@ -705,7 +732,7 @@ export function resolveEffects(
           break;
         }
         case "lock-module": {
-          const module = next.modules.find(m => m.id === (queued.targets.targetModuleId ?? source.moduleId));
+          const module = next.modules.find(m => m.id === (action.preventedSpellModule ? preventedModuleId : action.sourceModule ? source.moduleId : queued.targets.targetModuleId ?? source.moduleId));
           if (!module || (action.duration !== "round" && (!Number.isInteger(action.duration) || action.duration < 1))) {
             log({ ...baseEvent, type: "effect-fizzled", message: "Invalid module or lock duration." });
             break;
@@ -734,7 +761,7 @@ export function resolveEffects(
           const supportId = queued.targets.targetSupportId;
           const module = action.cardType === "creature" ? target?.module : next.modules.find(m => m.supports?.some(c => c.id === supportId));
           const card = action.cardType === "creature" ? target?.creature : module?.supports?.find(c => c.id === supportId);
-          if (!resources || !module || !card?.cardId || (action.cardType === "creature" && target && targetOwner !== queued.player && resists(target.creature, "resist-enemy-return"))) {
+          if (!resources || !module || !card?.cardId || (action.relationship && ((card.owner ?? module.owner) === queued.player) !== (action.relationship === "friendly")) || (action.cardType === "creature" && target && targetOwner !== queued.player && resists(target.creature, "resist-enemy-return"))) {
             log({ ...baseEvent, type: "effect-fizzled", message: "No valid card to return or missing resources." });
             break;
           }
@@ -758,6 +785,7 @@ export function resolveEffects(
           const card = {id: spell.id, cardId: spell.cardId, owner: spell.owner};
           next.pendingSpells = next.pendingSpells!.filter(s => s.id !== spell.id);
           if (action.type === "prevent-spell") {
+            preventedModuleId = spell.moduleId;
             next.resolvedCards = [...(next.resolvedCards ?? []), card];
             next.gameplayEvents!.push({type: "onSpellPrevented", round: next.round, turn: next.turn, player: spell.owner, card, sourceCardId: source.id, moduleId: spell.moduleId});
           } else if (resources) {
@@ -812,4 +840,16 @@ export function resolveEffects(
 
   next.triggerCounts = Object.fromEntries(counts);
   return next;
+}
+
+export function submitEffectDecision(state: GameState, player: PlayerId, decisionId: string, order: readonly string[]): GameState {
+  const decision = state.pendingDecision;
+  if (!decision || !state.resolutionContinuation || decision.player !== player || decision.id !== decisionId) throw new Error("Invalid pending decision.");
+  const resources = state.resolutionResources;
+  if (!resources) throw new Error("Missing decision resources.");
+  const deck = resources[player].deck;
+  const ids = decision.cardInstanceIds;
+  if (order.length !== ids.length || new Set(order).size !== ids.length || order.some(id=>!ids.includes(id)) || ids.some((id,i)=>deck[i]?.id !== id)) throw new Error("Invalid deck order.");
+  const reordered = order.map(id=>deck.find(c=>c.id===id)!);
+  return resolveEffects({...state, pendingDecision:undefined, resolutionResources:{...resources,[player]:{...resources[player],deck:[...reordered,...deck.slice(ids.length)]}},lastTurnEvents:[...state.lastTurnEvents,{type:"deck-reordered",turn:state.turn,player,sourceCardId:decision.sourceCardId,message:`${player} rearranged ${ids.length} cards.`,amount:ids.length}]});
 }
