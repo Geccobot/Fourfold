@@ -38,7 +38,7 @@ export function createMatchService(input: CreateMatchInput) {
                 : DEFAULT_DECK_RULES,
     });
 
-    
+
     const storedMatch: StoredMatch = {
         id: matchId,
         state,
@@ -52,6 +52,55 @@ export function createMatchService(input: CreateMatchInput) {
 
 export function getMatchService(matchId: string) {
     return matches.get(matchId) ?? null;
+}
+
+export function getMatchStateService(matchId: string) {
+    const match = matches.get(matchId);
+
+    if (!match) {
+        return null;
+    }
+
+    return {
+        matchId: match.id,
+        status: match.state.status,
+        round: match.state.game.round,
+        turn: match.state.game.turn,
+        phase: match.state.game.phase,
+        pendingActions: match.state.game.pendingActions,
+        lastTurnEvents: match.state.game.lastTurnEvents,
+        activePlayer: match.state.game.activePlayer,
+        startingPlayer: match.state.startingPlayer,
+        roundStartingPlayer: match.state.roundStartingPlayer,
+        roundWins: match.state.roundWins,
+        hands: {
+            player1: match.state.players.player1.hand,
+            player2: match.state.players.player2.hand,
+        },
+        winner: match.state.winner,
+        modules: match.state.game.modules.map((module) => ({
+            ...module,
+            creatures: module.creatures.map((creature) =>
+                creature.revealed
+                    ? creature
+                    : {
+                        id: creature.id,
+                        owner: creature.owner,
+                        revealed: false,
+                    }
+            ),
+            supports: module.supports?.map((support) =>
+                support.revealed
+                    ? support
+                    : {
+                        id: support.id,
+                        owner: support.owner,
+                        revealed: false,
+                    }
+            ),
+        })),
+        createdAt: match.createdAt,
+    };
 }
 
 export function getCurrentMatchActor(matchId: string): PlayerId | null {

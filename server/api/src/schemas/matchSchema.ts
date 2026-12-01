@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 export const createMatchSchema = z.object({
-  player1Deck: z.array(z.string()).length(20),
-  player2Deck: z.array(z.string()).length(20),
+  player1Deck: z.array(z.string()).min(5),
+  player2Deck: z.array(z.string()).min(5),
   mode: z.enum(["standard", "sandbox"]).default("standard"),
 });
 

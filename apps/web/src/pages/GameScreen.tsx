@@ -1,4 +1,3 @@
-import { getCurrentActor } from "@fourfold/game-engine";
 import { ArrowLeft, RotateCcw, Swords } from "lucide-react";
 import { Battlefield } from "../components/battlefield/Battlefield";
 import { PlayerHand } from "../components/hand/PlayerHand";
@@ -22,7 +21,7 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
   const startGame = useGameStore((state) => state.startGame);
 
   if (!game) return null;
-  const actor = getCurrentActor(game);
+  const actor = game.activePlayer;
 
   return (
     <main className="game-screen">
