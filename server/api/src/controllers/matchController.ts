@@ -3,6 +3,7 @@ import { createMatchSchema } from "../schemas/matchSchema.js";
 import {
     createMatchService,
     getMatchService,
+    getMatchStateService,
 } from "../services/matchService.js";
 import { passMatchService } from "../services/matchService.js";
 import { playCardSchema } from "../schemas/matchSchema.js";
@@ -62,6 +63,23 @@ export async function getMatchController(
         winner: match.state.winner,
         createdAt: match.createdAt,
     });
+}
+
+export async function getMatchStateController(
+    request: FastifyRequest<{ Params: { matchId: string } }>,
+    reply: FastifyReply,
+) {
+    const { matchId } = request.params;
+
+    const state = getMatchStateService(matchId);
+
+    if (!state) {
+        return reply.status(404).send({
+            error: "Match not found",
+        });
+    }
+
+    return reply.send(state);
 }
 
 export async function passActionController(
