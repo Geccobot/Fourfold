@@ -1,5 +1,5 @@
-import { CARD_REGISTRY } from "../../../Packages/game-engine/src/cards";
-import type { CardDefinition } from "../../../Packages/game-engine/src/types";
+import { CARD_REGISTRY } from "../Packages/game-engine/src/cards";
+import type { CardDefinition } from "../Packages/game-engine/src/types";
 
 const experimental: Record<string, CardDefinition> = {
   "bloodfire-ritual": {

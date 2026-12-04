@@ -1,9 +1,9 @@
-import { ALPHA_FIRE } from "../../../Packages/game-engine/src/alphaFire";
-import { ALPHA_WATER } from "../../../Packages/game-engine/src/alphaWater";
-import { ALPHA_WIND } from "../../../Packages/game-engine/src/alphaWind";
-import { ALPHA_EARTH } from "../../../Packages/game-engine/src/alphaEarth";
-import { validateDeck } from "../../../Packages/game-engine/src/deck";
-import type { PlayerId } from "../../../Packages/game-engine/src/types";
+import { ALPHA_FIRE } from "../Packages/game-engine/src/alphaFire";
+import { ALPHA_WATER } from "../Packages/game-engine/src/alphaWater";
+import { ALPHA_WIND } from "../Packages/game-engine/src/alphaWind";
+import { ALPHA_EARTH } from "../Packages/game-engine/src/alphaEarth";
+import { validateDeck } from "../Packages/game-engine/src/deck";
+import type { PlayerId } from "../Packages/game-engine/src/types";
 
 export const alphaCards = { ...ALPHA_FIRE, ...ALPHA_WATER, ...ALPHA_WIND, ...ALPHA_EARTH };
 export type Decks = Record<PlayerId, string[]>;

@@ -1,24 +1,24 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   CARD_REGISTRY,
   getCardType,
-} from "../../../Packages/game-engine/src/cards";
+} from "../Packages/game-engine/src/cards";
 
 import {
   getLaneScores,
   getModuleScore,
   getRoundResult,
-} from "../../../Packages/game-engine/src/engine";
+} from "../Packages/game-engine/src/engine";
 
 import {
   isModuleProtected,
-} from "../../../Packages/game-engine/src/effects";
+} from "../Packages/game-engine/src/effects";
 
 import {
   DEFAULT_DECK_RULES,
-} from "../../../Packages/game-engine/src/deck";
+} from "../Packages/game-engine/src/deck";
 
 import {
   createMatch,
@@ -28,11 +28,11 @@ import {
   getPlayerCardCounts,
   TURNS_PER_ROUND,
   WINS_TO_FINISH,
-} from "../../../Packages/game-engine/src/match";
+} from "../Packages/game-engine/src/match";
 
 import type {
   MatchState,
-} from "../../../Packages/game-engine/src/match";
+} from "../Packages/game-engine/src/match";
 
 import type {
   CardType,
@@ -41,10 +41,10 @@ import type {
   Element,
   GameState,
   PlayerId,
-} from "../../../Packages/game-engine/src/types";
+} from "../Packages/game-engine/src/types";
 
 import "./App.css";
-import { registerAlphaCards } from "../../../Packages/game-engine/src/registerAlpha";
+import { registerAlphaCards } from "../Packages/game-engine/src/registerAlpha";
 import DeckBuilder from "./DeckBuilder";
 import { defaultDecks, type Decks } from "./alphaDecks";
 registerAlphaCards();
@@ -254,12 +254,15 @@ function ModulePanel({
   moduleId,
   actor,
   cards,
+  onCardDrop,
 }: {
   game: GameState;
   moduleId: number;
   actor: PlayerId | null;
   cards: BoardCard[];
+  onCardDrop: (cardInstanceId: string, moduleId: number) => void;
 }) {
+  const [isDragOver, setIsDragOver] = useState(false);
   const module = game.modules[moduleId];
 
   const score = getModuleScore(module);
@@ -289,7 +292,20 @@ function ModulePanel({
         module.owner,
         protectedModule ? "protected-module" : "",
         locked ? "locked-module" : "",
+        isDragOver ? "drag-over" : "",
       ].join(" ")}
+      onDragOver={(event) => event.preventDefault()}
+      onDragEnter={(event) => {
+        event.preventDefault();
+        setIsDragOver(true);
+      }}
+      onDragLeave={() => setIsDragOver(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setIsDragOver(false);
+        const cardInstanceId = event.dataTransfer.getData("text/plain");
+        if (cardInstanceId) onCardDrop(cardInstanceId, module.id);
+      }}
     >
       <div className="module-heading">
         <span>Module {module.id + 1}</span>
@@ -431,6 +447,113 @@ function ResourcePanel({
 // =========================
 // APPLICATION
 // =========================
+
+function HowToPlayGuide() {
+  const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setIsOpen(false);
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen]);
+
+  return (
+    <>
+      <button
+        className="how-to-play-button"
+        onClick={() => setIsOpen(true)}
+        aria-haspopup="dialog"
+      >
+        How to Play
+      </button>
+
+      {isOpen && (
+        <div
+          className="guide-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setIsOpen(false);
+          }}
+        >
+          <section
+            className="how-to-play-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="how-to-play-title"
+            aria-describedby="how-to-play-intro"
+          >
+            <div className="guide-heading">
+              <div>
+                <p className="eyebrow">FOURFOLD · QUICK GUIDE</p>
+                <h2 id="how-to-play-title">How to Play</h2>
+              </div>
+              <button
+                className="guide-close"
+                onClick={() => setIsOpen(false)}
+                aria-label="Close How to Play"
+                autoFocus
+              >
+                ×
+              </button>
+            </div>
+
+            <p id="how-to-play-intro" className="guide-intro">
+              Two players compete across three lanes. Build your score, win
+              more lanes than your opponent, and claim the round. The first
+              player to win two rounds wins the match.
+            </p>
+
+            <div className="guide-section">
+              <h3>On your turn</h3>
+              <ol>
+                <li>
+                  During a match, check the current actor at the top of the
+                  board. Players take turns playing a card or passing.
+                </li>
+                <li>
+                  Choose a card in your hand. Click it to select it, or drag
+                  it onto a module on the battlefield to choose where to play
+                  it. Creatures go on your own modules; spells and supports
+                  can go on either side. Locked modules cannot be used.
+                </li>
+                <li>
+                  If the card has a targeted effect, choose any targets in
+                  the controls below your hand. Then press <strong>Play</strong>{" "}
+                  to confirm. A drag-and-drop only selects the card and
+                  placement; it does not play the card automatically.
+                </li>
+                <li>
+                  Press <strong>Pass Window</strong> if you want to pass
+                  instead of playing a card. Passing conserves cards. Both
+                  players draw a card at the start of each subsequent turn.
+                </li>
+              </ol>
+            </div>
+
+            <div className="guide-section">
+              <h3>Winning lanes and rounds</h3>
+              <p>
+                Each lane compares the points in the opposing modules. The
+                higher score wins that lane; a tie awards it to neither
+                player. Win more lanes to take the round. The board shows
+                Player 2 above the lanes and Player 1 below them.
+              </p>
+            </div>
+
+            <p className="guide-footnote">
+              Either player can reopen this guide at any time using the
+              How to Play button.
+            </p>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
 
 export default function App() {
   const [match, setMatch] =
@@ -583,6 +706,43 @@ export default function App() {
     setError("");
   }
 
+  function selectCard(instanceId: string, moduleId = "") {
+    setSelectedInstanceId(instanceId);
+    setSelectedModule(moduleId);
+    setTargetCreatureId("");
+    setSecondaryCreatureId("");
+    setTargetSpellId("");
+    setTargetSupportId("");
+    setTargetModuleId("");
+    setDestinationModuleId("");
+    setError("");
+  }
+
+  function handleCardDrop(cardInstanceId: string, moduleId: number) {
+    if (!actor) return;
+
+    const instance = hand.find(
+      (card) => card.id === cardInstanceId
+    );
+    const module = game.modules[moduleId];
+    if (!instance || !module) return;
+
+    const card = CARD_REGISTRY[instance.cardId];
+    const type = getCardType(card.id);
+    if (
+      isLocked(module, game.turn) ||
+      (type === "creature" && module.owner !== actor)
+    ) {
+      selectCard(instance.id);
+      setError(
+        "That module is not a valid placement for this card. Choose an available module below."
+      );
+      return;
+    }
+
+    selectCard(instance.id, String(module.id));
+  }
+
   function resetMatch() {
     setMatch(createSandboxMatch(decks));
     clearSelection();
@@ -661,7 +821,7 @@ export default function App() {
   // RENDER
   // =========================
 
-  if (building) return <div className="sandbox"><DeckBuilder initial={decks} onCancel={()=>setBuilding(false)} onStart={next=>{setMatch(createSandboxMatch(next));setDecks(next);clearSelection();setBuilding(false);}} /></div>;
+  if (building) return <div className="sandbox"><DeckBuilder initial={decks} onCancel={()=>setBuilding(false)} onStart={next=>{setMatch(createSandboxMatch(next));setDecks(next);clearSelection();setBuilding(false);}} /><HowToPlayGuide /></div>;
 
   return (
     <div className="sandbox">
@@ -768,6 +928,7 @@ export default function App() {
                   moduleId={id}
                   actor={actor}
                   cards={boardCards}
+                  onCardDrop={handleCardDrop}
                 />
               ))}
             </div>
@@ -816,6 +977,7 @@ export default function App() {
                   moduleId={id}
                   actor={actor}
                   cards={boardCards}
+                  onCardDrop={handleCardDrop}
                 />
               ))}
             </div>
@@ -901,19 +1063,13 @@ export default function App() {
                           selectedInstanceId ===
                           instance.id
                         }
+                        draggable
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData("text/plain", instance.id);
+                          event.dataTransfer.effectAllowed = "move";
+                        }}
                         onClick={() => {
-                          setSelectedInstanceId(
-                            instance.id
-                          );
-
-                          setSelectedModule("");
-                          setTargetCreatureId("");
-    setSecondaryCreatureId("");
-    setTargetSpellId("");
-    setTargetSupportId("");
-    setTargetModuleId("");
-                          setDestinationModuleId("");
-                          setError("");
+                          selectCard(instance.id);
                         }}
                       >
                         <div className="hand-card-header">
@@ -1385,6 +1541,7 @@ export default function App() {
           </section>
         </aside>
       </div>
+      <HowToPlayGuide />
     </div>
   );
 }

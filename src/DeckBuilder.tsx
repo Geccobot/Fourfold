@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { alphaCards, presets, validateAlphaDeck, type Decks } from "./alphaDecks";
-import type { PlayerId } from "../../../Packages/game-engine/src/types";
+import type { PlayerId } from "../Packages/game-engine/src/types";
 
 export default function DeckBuilder({initial,onStart,onCancel}:{initial:Decks;onStart:(decks:Decks)=>void;onCancel:()=>void}) {
   const [decks,setDecks]=useState<Decks>(()=>({player1:[...initial.player1],player2:[...initial.player2]}));
