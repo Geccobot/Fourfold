@@ -370,9 +370,10 @@ export const useGameStore = create<GameStore>()(
       },
 
       chooseTarget: async (value) => {
-        const { pendingPlay, game } = get();
+        const { pendingPlay, game, loading } = get();
 
-        if (!pendingPlay || !game) return;
+        // A request is already in flight (e.g. a double-click): ignore the repeat.
+        if (!pendingPlay || !game || loading) return;
 
         const slot = pendingPlay.slots[pendingPlay.index];
         const player = getActingPlayer(game);
@@ -388,9 +389,9 @@ export const useGameStore = create<GameStore>()(
       },
 
       skipTarget: async () => {
-        const { pendingPlay } = get();
+        const { pendingPlay, loading } = get();
 
-        if (!pendingPlay) return;
+        if (!pendingPlay || loading) return;
 
         const slot = pendingPlay.slots[pendingPlay.index];
 
@@ -432,9 +433,10 @@ export const useGameStore = create<GameStore>()(
       dismissRoundSummary: () => set({ roundSummary: null }),
 
       pass: async () => {
-        const { matchId, game } = get();
+        const { matchId, game, loading } = get();
 
-        if (!matchId || !game) return;
+        // A request is already in flight (e.g. a double-click on Pass): ignore the repeat.
+        if (!matchId || !game || loading) return;
 
         const player = getActingPlayer(game);
 

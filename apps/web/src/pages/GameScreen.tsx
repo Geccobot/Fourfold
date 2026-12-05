@@ -123,7 +123,7 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
       <TurnIndicator
         game={game}
         onPass={pass}
-        passDisabled={!!pendingPlay}
+        passDisabled={!!pendingPlay || loading}
       />
 
       <RoundIndicator game={game} />
@@ -160,7 +160,7 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
           </div>
           <div className="targeting-actions">
             {targetSlot.optional && (
-              <Button variant="secondary" onClick={skipTarget}>Skip</Button>
+              <Button variant="secondary" onClick={skipTarget} disabled={loading}>Skip</Button>
             )}
             <Button variant="ghost" onClick={cancelTargeting}>Cancel</Button>
           </div>
