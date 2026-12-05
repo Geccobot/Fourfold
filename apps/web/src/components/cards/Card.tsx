@@ -29,7 +29,7 @@ export function Card({ card, selected = false, onClick, compact = false }: CardP
     >
       <span className="card-art" aria-hidden="true">
         <span className="card-art-glyph">{elementGlyph[card.element]}</span>
-        <span className="card-score">{card.baseScore}</span>
+        <span className="card-score">{card.type === "spell" ? "✧" : card.type === "support" ? "◈" : card.baseScore}</span>
       </span>
       <span className="card-copy">
         <span className="card-name">{card.name}</span>

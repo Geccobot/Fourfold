@@ -1,12 +1,12 @@
-import { CARD_BY_ID } from "../../data/cards";
-import type { Creature, PlayerId } from "@fourfold/game-engine/types";
+import type { PlayerId } from "@fourfold/game-engine/types";
+import type { HandCard } from "../../stores/gameStore";
 import type { CSSProperties } from "react";
 import { getPlayerLabel } from "../game/TurnIndicator";
 import { Card } from "../cards/Card";
 
 interface PlayerHandProps {
   player: PlayerId;
-  hand: Creature[];
+  hand: HandCard[];
   active: boolean;
   selectedCardId: string | null;
   onSelect: (id: string) => void;
@@ -21,31 +21,20 @@ export function PlayerHand({ player, hand, active, selectedCardId, onSelect }: P
           <strong>{getPlayerLabel(player)}</strong>
           <span className="hand-count">{active ? hand.length : `${hand.length} hidden`}</span>
         </div>
-        <span className="hand-hint">{active ? "Choose a creature to commit" : "Waiting for their turn"}</span>
+        <span className="hand-hint">{active ? "Choose a card to commit" : "Waiting for their turn"}</span>
       </div>
       {active ? (
         hand.length > 0 ? (
           <div className="hand-cards">
-            {hand.map((creature) => {
-              const definition = Array.from(CARD_BY_ID.values()).find((card) => card.name === creature.name);
-              const card = definition ?? {
-                id: creature.id,
-                name: creature.name,
-                element: creature.element,
-                baseScore: creature.baseScore,
-                description: "A creature ready to answer the call.",
-                effects: [],
-              };
-              return (
-                <Card
-                  key={creature.id}
-                  card={card}
-                  compact
-                  selected={selectedCardId === creature.id}
-                  onClick={() => onSelect(creature.id)}
-                />
-              );
-            })}
+            {hand.map((card) => (
+              <Card
+                key={card.id}
+                card={card}
+                compact
+                selected={selectedCardId === card.id}
+                onClick={() => onSelect(card.id)}
+              />
+            ))}
           </div>
         ) : (
           <p className="empty-hand">Your hand is empty. Pass to resolve this response window.</p>

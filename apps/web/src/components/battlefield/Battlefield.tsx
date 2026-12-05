@@ -1,18 +1,37 @@
+import type { KeyboardEvent, ReactNode } from "react";
 import { motion } from "framer-motion";
 import { getLaneScores, getLaneWinner, getModuleScore } from "@fourfold/game-engine";
 import type { GameState, PlayerId } from "@fourfold/game-engine/types";
+import type { TargetKind, TargetValue } from "../../lib/targeting";
 import { HiddenCard } from "../cards/Card";
 
 const laneNames = ["The Cinder March", "Moonwater Basin", "Skyroot Pass"];
+
+/** What the player is currently being asked to pick on the board. */
+export interface TargetingView {
+  kind: TargetKind;
+  validIds: ReadonlySet<TargetValue>;
+}
 
 interface BattlefieldProps {
   game: GameState;
   actor: PlayerId | null;
   selectedCardId: string | null;
   onPlace: (moduleId: number) => void;
+  targeting?: TargetingView | null;
+  onTarget?: (value: TargetValue) => void;
 }
 
-export function Battlefield({ game, actor, selectedCardId, onPlace }: BattlefieldProps) {
+type GameModule = GameState["modules"][number];
+
+export function Battlefield({
+  game,
+  actor,
+  selectedCardId,
+  onPlace,
+  targeting = null,
+  onTarget,
+}: BattlefieldProps) {
   return (
     <div className="battlefield" aria-label="Six-module battlefield">
       <div className="battlefield-labels">
@@ -28,26 +47,20 @@ export function Battlefield({ game, actor, selectedCardId, onPlace }: Battlefiel
 
           const scores = getLaneScores(game, laneId);
           const winner = getLaneWinner(game, laneId);
-          const modules = [upper, lower];
 
           return (
             <section className={`lane-row${winner ? ` lane-won-${winner}` : ""}`} key={laneId}>
-              <button
-                type="button"
-                className={`module-zone opponent-zone${actor === "player2" && selectedCardId ? " can-place" : ""}`}
-                onClick={() => onPlace(upper.id)}
-                disabled={!actor || actor !== upper.owner || !selectedCardId}
-                aria-label={`Place selected creature in Player Two's ${name} module`}
-              >
-                <ModuleCards
-                  creatures={upper.creatures}
-                  supports={upper.supports ?? []}
-                  pendingSpells={(game.pendingSpells ?? []).filter(
-                    (spell) => spell.moduleId === upper.id
-                  )}
-                />
-                <span className="zone-total">{getModuleScore(upper)}</span>
-              </button>
+              <ModuleZone
+                module={upper}
+                game={game}
+                zoneClass="opponent-zone"
+                placeLabel={`Place selected card in Player Two's ${name} module`}
+                canPlace={actor === "player2" && actor === upper.owner && !!selectedCardId}
+                highlightPlace={actor === "player2" && !!selectedCardId}
+                onPlace={onPlace}
+                targeting={targeting}
+                onTarget={onTarget}
+              />
               <div className="lane-center">
                 <span className="lane-name">{name}</span>
                 <div className="lane-score" aria-label={`${name} score`}>
@@ -57,25 +70,20 @@ export function Battlefield({ game, actor, selectedCardId, onPlace }: Battlefiel
                 </div>
                 <span className="lane-marker">0{laneId + 1}</span>
               </div>
-              <button
-                type="button"
-                className={`module-zone home-zone${actor === "player1" && selectedCardId ? " can-place" : ""}`}
-                onClick={() => onPlace(lower.id)}
-                disabled={!actor || actor !== lower.owner || !selectedCardId}
-                aria-label={`Place selected creature in Player One's ${name} module`}
-              >
-                <ModuleCards
-                  creatures={lower.creatures}
-                  supports={lower.supports ?? []}
-                  pendingSpells={(game.pendingSpells ?? []).filter(
-                    (spell) => spell.moduleId === lower.id
-                  )}
-                />
-                <span className="zone-total">{getModuleScore(lower)}</span>
-              </button>
+              <ModuleZone
+                module={lower}
+                game={game}
+                zoneClass="home-zone"
+                placeLabel={`Place selected card in Player One's ${name} module`}
+                canPlace={actor === "player1" && actor === lower.owner && !!selectedCardId}
+                highlightPlace={actor === "player1" && !!selectedCardId}
+                onPlace={onPlace}
+                targeting={targeting}
+                onTarget={onTarget}
+              />
               <div className="lane-rune" aria-hidden="true">{["ᚠ", "ᛟ", "ᚱ"][laneId]}</div>
               <span className="visually-hidden">
-                {modules[0].creatures.length + modules[1].creatures.length} creatures in this lane
+                {upper.creatures.length + lower.creatures.length} creatures in this lane
               </span>
             </section>
           );
@@ -85,16 +93,123 @@ export function Battlefield({ game, actor, selectedCardId, onPlace }: Battlefiel
   );
 }
 
+interface ModuleZoneProps {
+  module: GameModule;
+  game: GameState;
+  zoneClass: string;
+  placeLabel: string;
+  canPlace: boolean;
+  highlightPlace: boolean;
+  onPlace: (moduleId: number) => void;
+  targeting: TargetingView | null;
+  onTarget?: (value: TargetValue) => void;
+}
 
-function ModuleCards({
-  creatures,
-  supports,
-  pendingSpells,
-}: {
-  creatures: GameState["modules"][number]["creatures"];
-  supports: NonNullable<GameState["modules"][number]["supports"]>;
+function ModuleZone({
+  module,
+  game,
+  zoneClass,
+  placeLabel,
+  canPlace,
+  highlightPlace,
+  onPlace,
+  targeting,
+  onTarget,
+}: ModuleZoneProps) {
+  const content = (
+    <>
+      <ModuleCards
+        creatures={module.creatures}
+        supports={module.supports ?? []}
+        pendingSpells={(game.pendingSpells ?? []).filter((spell) => spell.moduleId === module.id)}
+        targeting={targeting}
+        onTarget={onTarget}
+      />
+      <span className="zone-total">{getModuleScore(module)}</span>
+    </>
+  );
+
+  // While choosing a target the zone is not a placement button, so the cards
+  // inside it can be clicked on their own.
+  if (targeting) {
+    const moduleIsTarget = targeting.kind === "module" && targeting.validIds.has(module.id);
+    const pick = () => onTarget?.(module.id);
+
+    return (
+      <div
+        className={`module-zone ${zoneClass}${moduleIsTarget ? " target-zone" : ""}`}
+        role={moduleIsTarget ? "button" : undefined}
+        tabIndex={moduleIsTarget ? 0 : undefined}
+        aria-label={moduleIsTarget ? `Choose Module ${module.id + 1}` : undefined}
+        onClick={moduleIsTarget ? pick : undefined}
+        onKeyDown={moduleIsTarget ? activateOnKey(pick) : undefined}
+      >
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      className={`module-zone ${zoneClass}${highlightPlace ? " can-place" : ""}`}
+      onClick={() => onPlace(module.id)}
+      disabled={!canPlace}
+      aria-label={placeLabel}
+    >
+      {content}
+    </button>
+  );
+}
+
+function activateOnKey(action: () => void) {
+  return (event: KeyboardEvent) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      action();
+    }
+  };
+}
+
+interface TargetableProps {
+  id: string;
+  kind: TargetKind;
+  label: string;
+  targeting: TargetingView | null;
+  onTarget?: (value: TargetValue) => void;
+  children: ReactNode;
+}
+
+/** Makes a card on the board pickable while the player is choosing a target. */
+function Targetable({ id, kind, label, targeting, onTarget, children }: TargetableProps) {
+  if (!targeting || targeting.kind !== kind) return <>{children}</>;
+
+  const valid = targeting.validIds.has(id);
+  const pick = () => onTarget?.(id);
+
+  return (
+    <span
+      className={`target-chip ${valid ? "is-valid" : "is-dimmed"}`}
+      role={valid ? "button" : undefined}
+      tabIndex={valid ? 0 : undefined}
+      aria-label={valid ? `Target ${label}` : undefined}
+      onClick={valid ? pick : undefined}
+      onKeyDown={valid ? activateOnKey(pick) : undefined}
+    >
+      {children}
+    </span>
+  );
+}
+
+interface ModuleCardsProps {
+  creatures: GameModule["creatures"];
+  supports: NonNullable<GameModule["supports"]>;
   pendingSpells: NonNullable<GameState["pendingSpells"]>;
-}) {
+  targeting: TargetingView | null;
+  onTarget?: (value: TargetValue) => void;
+}
+
+function ModuleCards({ creatures, supports, pendingSpells, targeting, onTarget }: ModuleCardsProps) {
   return (
     <span className="module-creatures">
       {creatures.map((creature) => (
@@ -103,14 +218,22 @@ function ModuleCards({
           initial={{ opacity: 0, scale: 0.7 }}
           animate={{ opacity: 1, scale: 1 }}
         >
-          {creature.revealed ? (
-            <span className={`revealed-chip element-${creature.element}`}>
-              <span>{creature.name}</span>
-              <b>{creature.currentScore ?? creature.baseScore}</b>
-            </span>
-          ) : (
-            <HiddenCard />
-          )}
+          <Targetable
+            id={creature.id}
+            kind="creature"
+            label={creature.revealed ? creature.name : "unrevealed creature"}
+            targeting={targeting}
+            onTarget={onTarget}
+          >
+            {creature.revealed ? (
+              <span className={`revealed-chip element-${creature.element}`}>
+                <span>{creature.name}</span>
+                <b>{creature.currentScore ?? creature.baseScore}</b>
+              </span>
+            ) : (
+              <HiddenCard />
+            )}
+          </Targetable>
         </motion.span>
       ))}
 
@@ -120,14 +243,22 @@ function ModuleCards({
           initial={{ opacity: 0, scale: 0.7 }}
           animate={{ opacity: 1, scale: 1 }}
         >
-          {support.revealed ? (
-            <span className={`revealed-chip element-${support.element}`}>
-              <span>{support.name}</span>
-              <b>Support</b>
-            </span>
-          ) : (
-            <HiddenCard />
-          )}
+          <Targetable
+            id={support.id}
+            kind="support"
+            label={support.revealed ? support.name : "unrevealed support"}
+            targeting={targeting}
+            onTarget={onTarget}
+          >
+            {support.revealed ? (
+              <span className={`revealed-chip element-${support.element}`}>
+                <span>{support.name}</span>
+                <b>Support</b>
+              </span>
+            ) : (
+              <HiddenCard />
+            )}
+          </Targetable>
         </motion.span>
       ))}
 
@@ -137,17 +268,24 @@ function ModuleCards({
           initial={{ opacity: 0, scale: 0.7 }}
           animate={{ opacity: 1, scale: 1 }}
         >
-          {spell.revealed ? (
-            <span className={`revealed-chip element-${spell.element}`}>
-              <span>{spell.name}</span>
-              <b>Spell</b>
-            </span>
-          ) : (
-            <HiddenCard />
-          )}
+          <Targetable
+            id={spell.id}
+            kind="spell"
+            label={spell.revealed ? spell.name : "unrevealed spell"}
+            targeting={targeting}
+            onTarget={onTarget}
+          >
+            {spell.revealed ? (
+              <span className={`revealed-chip element-${spell.element}`}>
+                <span>{spell.name}</span>
+                <b>Spell</b>
+              </span>
+            ) : (
+              <HiddenCard />
+            )}
+          </Targetable>
         </motion.span>
       ))}
     </span>
   );
 }
-

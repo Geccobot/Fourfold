@@ -10,8 +10,15 @@ import {
   type MatchStateResponse,
   type PlayerId,
 } from "../services/api";
-import type { CardDefinition } from "@fourfold/game-engine/types";
+import type { CardDefinition, EffectTargets } from "@fourfold/game-engine/types";
 import { DEFAULT_DECK } from "../data/cards";
+import {
+  findNextSlot,
+  getCandidates,
+  getTargetSlots,
+  type TargetSlot,
+  type TargetValue,
+} from "../lib/targeting";
 
 function convertHand(
   hand: MatchStateResponse["hands"][PlayerId],
@@ -31,10 +38,34 @@ function convertHand(
     return {
       ...definition,
       id: card.id,
+      cardId: card.cardId,
       owner: card.owner,
       revealed: true,
     };
   });
+}
+
+/** A card in a player's hand: its full definition, with `id` being the instance id. */
+export type HandCard = ReturnType<typeof convertHand>[number];
+
+/** The player whose action window is open (the responder during first-response). */
+function getActingPlayer(game: MatchStateResponse): PlayerId {
+  return game.phase === "first-response"
+    ? game.activePlayer === "player1"
+      ? "player2"
+      : "player1"
+    : game.activePlayer;
+}
+
+/** A card that has been chosen and is waiting for the player to pick its targets. */
+export interface PendingPlay {
+  instanceId: string;
+  moduleId: number;
+  cardName: string;
+  slots: TargetSlot[];
+  /** Index of the slot the player is currently choosing for. */
+  index: number;
+  targets: EffectTargets;
 }
 
 type Screen = "home" | "game" | "decks";
@@ -43,10 +74,11 @@ interface GameStore {
   screen: Screen;
   matchId: string | null;
   game: MatchStateResponse | null;
-  hands: Record<PlayerId, ReturnType<typeof convertHand>>;
+  hands: Record<PlayerId, HandCard[]>;
   cardCatalog: CardDefinition[];
   deckIds: string[];
   selectedCardId: string | null;
+  pendingPlay: PendingPlay | null;
   message: string | null;
   loading: boolean;
 
@@ -57,13 +89,90 @@ interface GameStore {
   removeDeckCard: (cardId: string) => void;
   selectCard: (cardId: string | null) => void;
   playSelectedCard: (moduleId: number) => Promise<void>;
+  chooseTarget: (value: TargetValue) => Promise<void>;
+  skipTarget: () => Promise<void>;
+  cancelTargeting: () => void;
   pass: () => Promise<void>;
   clearMessage: () => void;
 }
 
 export const useGameStore = create<GameStore>()(
   persist(
-    (set, get) => ({
+    (set, get) => {
+      /** Send the card (and any chosen targets) to the server, then refresh the board. */
+      async function commitPlay(
+        moduleId: number,
+        instanceId: string,
+        targets: EffectTargets,
+        successMessage: string,
+      ) {
+        const { matchId, game } = get();
+
+        if (!matchId || !game) return;
+
+        const player = getActingPlayer(game);
+
+        set({ loading: true, pendingPlay: null, message: null });
+
+        try {
+          await playCard(matchId, {
+            player,
+            moduleId,
+            instanceId,
+            ...(Object.keys(targets).length > 0 ? { targets } : {}),
+          });
+
+          const updatedState = await fetchMatchState(matchId);
+          const cardCatalog = get().cardCatalog;
+
+          set({
+            game: updatedState,
+            hands: {
+              player1: convertHand(updatedState.hands.player1, cardCatalog),
+              player2: convertHand(updatedState.hands.player2, cardCatalog),
+            },
+            selectedCardId: null,
+            loading: false,
+            message: successMessage,
+          });
+        } catch (error) {
+          set({
+            loading: false,
+            message:
+              error instanceof Error
+                ? error.message
+                : "Failed to play card.",
+          });
+        }
+      }
+
+      /** Move to the next choice the card needs, or play it once every choice is made. */
+      async function advanceTargeting(targets: EffectTargets) {
+        const { pendingPlay, game } = get();
+
+        if (!pendingPlay || !game) return;
+
+        const player = getActingPlayer(game);
+        const next = findNextSlot(pendingPlay.slots, pendingPlay.index + 1, {
+          game,
+          player,
+          chosen: targets,
+        });
+
+        if (next === -1) {
+          await commitPlay(
+            pendingPlay.moduleId,
+            pendingPlay.instanceId,
+            targets,
+            "Card played!",
+          );
+          return;
+        }
+
+        set({ pendingPlay: { ...pendingPlay, index: next, targets } });
+      }
+
+      return {
       screen: "home",
       matchId: null,
       game: null,
@@ -74,6 +183,7 @@ export const useGameStore = create<GameStore>()(
       cardCatalog: [],
       deckIds: DEFAULT_DECK,
       selectedCardId: null,
+      pendingPlay: null,
       message: null,
       loading: false,
 
@@ -115,11 +225,9 @@ export const useGameStore = create<GameStore>()(
             mode: "standard",
           });
 
-          console.log("Match created:", match.matchId);
 
           const state = await fetchMatchState(match.matchId);
 
-          console.log("Match state fetched:", state);
 
           const player1Hand = convertHand(
             state.hands.player1,
@@ -139,12 +247,12 @@ export const useGameStore = create<GameStore>()(
               player2: player2Hand,
             },
             selectedCardId: null,
+            pendingPlay: null,
             message: null,
             screen: "game",
             loading: false,
           });
 
-          console.log("Screen after update:", get().screen);
         } catch (error) {
           console.error("START GAME ERROR:", error);
 
@@ -195,75 +303,86 @@ export const useGameStore = create<GameStore>()(
       selectCard: (cardId) =>
         set({
           selectedCardId: cardId,
+          pendingPlay: null,
           message: null,
         }),
 
       playSelectedCard: async (moduleId) => {
-        const { matchId, game, selectedCardId } = get();
+        const { matchId, game, selectedCardId, hands, loading } = get();
 
-        if (!matchId || !game || !selectedCardId) return;
+        if (!matchId || !game || !selectedCardId || loading) return;
 
-        const player =
-          game.phase === "first-response"
-            ? game.activePlayer === "player1"
-              ? "player2"
-              : "player1"
-            : game.activePlayer;
+        const player = getActingPlayer(game);
+        const card = hands[player].find((item) => item.id === selectedCardId);
+        const slots = card ? getTargetSlots(card) : [];
+        const index = findNextSlot(slots, 0, { game, player, chosen: {} });
 
-        set({ loading: true, message: null });
-
-        try {
-          await playCard(matchId, {
-            player,
+        // Nothing to choose (or nothing legal to choose yet): play straight away.
+        if (index === -1) {
+          await commitPlay(
             moduleId,
-            instanceId: selectedCardId,
-          });
-
-          const updatedState = await fetchMatchState(matchId);
-          console.log("UPDATED GAME STATE:", updatedState);
-console.log("LAST TURN EVENTS:", updatedState.lastTurnEvents);
-          const cardCatalog = get().cardCatalog;
-
-          set({
-            game: updatedState,
-            hands: {
-              player1: convertHand(
-                updatedState.hands.player1,
-                cardCatalog,
-              ),
-              player2: convertHand(
-                updatedState.hands.player2,
-                cardCatalog,
-              ),
-            },
-            selectedCardId: null,
-            loading: false,
-            message: "Card played!",
-          });
-        } catch (error) {
-          set({
-            loading: false,
-            message:
-              error instanceof Error
-                ? error.message
-                : "Failed to play card.",
-          });
+            selectedCardId,
+            {},
+            slots.length > 0
+              ? "Card played, but its effect has no valid target right now."
+              : "Card played!",
+          );
+          return;
         }
+
+        set({
+          pendingPlay: {
+            instanceId: selectedCardId,
+            moduleId,
+            cardName: card?.name ?? "Card",
+            slots,
+            index,
+            targets: {},
+          },
+          message: null,
+        });
       },
+
+      chooseTarget: async (value) => {
+        const { pendingPlay, game } = get();
+
+        if (!pendingPlay || !game) return;
+
+        const slot = pendingPlay.slots[pendingPlay.index];
+        const player = getActingPlayer(game);
+        const legal = getCandidates(slot, {
+          game,
+          player,
+          chosen: pendingPlay.targets,
+        });
+
+        if (!legal.includes(value)) return;
+
+        await advanceTargeting({ ...pendingPlay.targets, [slot.key]: value });
+      },
+
+      skipTarget: async () => {
+        const { pendingPlay } = get();
+
+        if (!pendingPlay) return;
+
+        const slot = pendingPlay.slots[pendingPlay.index];
+
+        if (!slot.optional) return;
+
+        await advanceTargeting(pendingPlay.targets);
+      },
+
+      cancelTargeting: () => set({ pendingPlay: null, message: null }),
 
       pass: async () => {
         const { matchId, game } = get();
 
         if (!matchId || !game) return;
 
-        const player =
-          game.phase === "first-response"
-            ? game.activePlayer === "player1"
-              ? "player2"
-              : "player1"
-            : game.activePlayer;
+        const player = getActingPlayer(game);
 
-        set({ loading: true, message: null });
+        set({ loading: true, pendingPlay: null, message: null });
 
         try {
           await passTurn(matchId, player);
@@ -299,7 +418,8 @@ console.log("LAST TURN EVENTS:", updatedState.lastTurnEvents);
       },
 
       clearMessage: () => set({ message: null }),
-    }),
+      };
+    },
     {
       name: "fourfold-deck",
       partialize: (state) => ({
