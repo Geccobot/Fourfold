@@ -5,6 +5,7 @@ import {
   createCreature,
   createSpell,
   createSupport,
+  getCardDefinition,
   getCardType,
 } from "./cards";
 
@@ -112,11 +113,24 @@ function requireModule(
     throw new Error("Module does not exist.");
   }
 
-  if (module.lockedThroughTurn === "round" ||
-      (typeof module.lockedThroughTurn === "number" && state.turn <= module.lockedThroughTurn)) {
+  if (isModuleLocked(module, state.turn)) {
     throw new Error("Module is locked.");
   }
   return module;
+}
+
+/**
+ * True while no card can be played into this module: for the rest of the
+ * round, or through the given turn of this round.
+ */
+export function isModuleLocked(
+  module: Pick<Module, "lockedThroughTurn">,
+  turn: number
+): boolean {
+  return (
+    module.lockedThroughTurn === "round" ||
+    (typeof module.lockedThroughTurn === "number" && turn <= module.lockedThroughTurn)
+  );
 }
 
 function isCardInPlay(
@@ -538,6 +552,65 @@ export function playCard(
 ): GameState {
   const type = getCardType(cardId);
 
+  return revealOnPlay(
+    playCardOfType(state, type, player, moduleId, cardId, instanceId, targets),
+    player,
+    cardId,
+    targets
+  );
+}
+
+/**
+ * "Reveal an enemy creature" (Drowned Oracle) happens the moment the card is
+ * played, not at end of turn: every card is flipped at end of turn anyway, so
+ * a delayed reveal could never matter. The chosen face-down enemy creature is
+ * turned face up immediately, so both players see it for the rest of the turn.
+ * The revealing card itself stays face down until the turn resolves.
+ */
+function revealOnPlay(
+  state: GameState,
+  player: PlayerId,
+  cardId: string,
+  targets: EffectTargets
+): GameState {
+  const targetId = targets.targetCreatureId;
+
+  const revealsOnPlay = getCardDefinition(cardId).effects.some(
+    (effect) =>
+      effect.trigger === "onReveal" &&
+      effect.actions.some(
+        (action) =>
+          action.type === "reveal-creature" &&
+          (action.target === undefined || action.target === "selected")
+      )
+  );
+
+  if (!revealsOnPlay || !targetId) return state;
+
+  return {
+    ...state,
+    modules: state.modules.map((module) => ({
+      ...module,
+      creatures: module.creatures.map((creature) =>
+        creature.id === targetId &&
+        !creature.revealed &&
+        (creature.owner ?? module.owner) !== player
+          ? { ...creature, revealed: true }
+          : creature
+      ),
+    })),
+  };
+}
+
+function playCardOfType(
+  state: GameState,
+  type: ReturnType<typeof getCardType>,
+  player: PlayerId,
+  moduleId: number,
+  cardId: string,
+  instanceId: string,
+  targets: EffectTargets
+): GameState {
   switch (type) {
     case "creature":
       return placeCreature(

@@ -1,12 +1,14 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
+  cancelOnlineMatch,
   createMatch,
   createOnlineMatch,
   fetchCardCatalog,
   fetchMatchState,
   fetchOnlineMatch,
   joinOnlineMatch,
+  leaveMatch,
   passTurn,
   playCard,
   setPlayerToken,
@@ -157,7 +159,11 @@ interface GameStore {
   refreshOnline: () => Promise<void>;
   /** Pick up this tab's online seat after a page refresh. */
   resumeOnline: () => Promise<void>;
-  /** Leave the online match on this device (the seat token is forgotten). */
+  /**
+   * Leave the online match on this device: a game in progress is forfeited to
+   * the opponent, a game still waiting for one is cancelled, and the seat
+   * token is forgotten.
+   */
   leaveOnline: () => void;
   openScreen: (screen: Screen) => void;
   setDeckPlayer: (player: PlayerId) => void;
@@ -514,7 +520,19 @@ export const useGameStore = create<GameStore>()(
       },
 
       leaveOnline: () => {
-        if (!get().online) return;
+        const { online } = get();
+
+        if (!online) return;
+
+        // Tell the server (best effort: leaving still works offline). The
+        // request picks up the seat token now, before it is cleared below.
+        const notify =
+          online.status === "waiting"
+            ? cancelOnlineMatch(online.code)
+            : online.matchId
+              ? leaveMatch(online.matchId)
+              : Promise.resolve();
+        notify.catch(() => undefined);
 
         setPlayerToken(null);
         saveSession(null);

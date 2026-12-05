@@ -5,6 +5,7 @@ import {
     joinOnlineMatchSchema,
 } from "../schemas/matchSchema.js";
 import {
+    cancelLobby,
     createLobby,
     getLobbyStatus,
     joinLobby,
@@ -80,5 +81,20 @@ export async function getOnlineMatchController(
         );
     } catch (error) {
         return sendError(reply, error, "Could not load the game");
+    }
+}
+
+/** The host cancels a game nobody has joined yet. */
+export async function cancelOnlineMatchController(
+    request: FastifyRequest<{ Params: { code: string } }>,
+    reply: FastifyReply,
+) {
+    const token = request.headers[PLAYER_TOKEN_HEADER];
+
+    try {
+        cancelLobby(request.params.code, typeof token === "string" ? token : undefined);
+        return reply.status(204).send();
+    } catch (error) {
+        return sendError(reply, error, "Could not cancel the game");
     }
 }

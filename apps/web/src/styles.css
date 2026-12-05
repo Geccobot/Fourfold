@@ -577,3 +577,18 @@ a { color: inherit; text-decoration: none; }
   .match-result h1 { font-size: 36px; }
   .match-result-score > div { min-width: 0; flex: 1; }
 }
+
+/* ---------- Locked and protected modules ---------- */
+.module-status { position: absolute; top: 4px; display: flex; gap: 4px; pointer-events: none; }
+.opponent-zone .module-status { left: 8px; }
+.home-zone .module-status { right: 8px; }
+.module-badge { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 999px; font-size: 8px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.module-badge.is-locked { border: 1px solid rgba(214,120,96,.55); background: rgba(214,120,96,.14); color: #e3a08c; }
+.module-badge.is-shielded { border: 1px solid rgba(132,171,190,.55); background: rgba(132,171,190,.14); color: #a9cddd; }
+.module-zone.is-locked { background: repeating-linear-gradient(135deg, rgba(214,120,96,.05), rgba(214,120,96,.05) 6px, transparent 6px, transparent 12px); cursor: not-allowed; }
+.module-zone.is-locked:disabled { cursor: not-allowed; }
+
+/* ---------- Opponent presence ---------- */
+.opponent-away { display: flex; align-items: flex-start; gap: 10px; margin: 0 auto 14px; max-width: 720px; padding: 10px 14px; border: 1px solid rgba(214,120,96,.45); border-radius: 10px; background: rgba(214,120,96,.1); color: #e8c3b6; font-size: 13px; line-height: 1.45; }
+.opponent-away svg { flex: none; margin-top: 2px; color: #e3a08c; }
+.match-result-note { margin: -6px 0 18px; color: var(--muted, #a59c8c); font-size: 14px; text-align: center; }

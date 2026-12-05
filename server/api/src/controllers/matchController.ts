@@ -4,8 +4,10 @@ import {
     createMatchService,
     getMatchService,
     getMatchStateService,
+    leaveMatchService,
     resolveSeat,
     SeatError,
+    touchSeat,
 } from "../services/matchService.js";
 import type { PlayerId } from "@fourfold/game-engine/types";
 
@@ -43,6 +45,7 @@ function actingPlayer(
             return null;
         }
 
+        touchSeat(match, player);
         return player;
     } catch (error) {
         if (error instanceof SeatError) {
@@ -126,6 +129,7 @@ export async function getMatchStateController(
     if (match?.seats) {
         try {
             viewer = resolveSeat(match, playerToken(request));
+            if (viewer) touchSeat(match, viewer);
         } catch (error) {
             if (error instanceof SeatError) {
                 return reply.status(error.statusCode).send({ error: error.message });
@@ -283,4 +287,28 @@ export async function submitDecisionController(
             error: message,
         });
     }
+}
+
+/** An online player leaves. A match in progress is forfeited to the opponent. */
+export async function leaveMatchController(
+    request: FastifyRequest<{ Params: { matchId: string } }>,
+    reply: FastifyReply,
+) {
+    const { matchId } = request.params;
+    const match = getMatchService(matchId);
+
+    if (!match) return reply.status(404).send({ error: "Match not found." });
+    if (!match.seats) return reply.status(400).send({ error: "Only online matches can be left." });
+
+    const player = actingPlayer(request, reply, matchId, undefined);
+
+    if (!player) return reply;
+
+    const updated = leaveMatchService(matchId, player);
+
+    return reply.send({
+        matchId: updated.id,
+        status: updated.state.status,
+        winner: updated.state.winner,
+    });
 }

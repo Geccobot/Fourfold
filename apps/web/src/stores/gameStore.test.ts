@@ -18,6 +18,8 @@ vi.mock("../services/api", async (importOriginal) => ({
   joinOnlineMatch: vi.fn(),
   fetchOnlineMatch: vi.fn(),
   setPlayerToken: vi.fn(),
+  leaveMatch: vi.fn(),
+  cancelOnlineMatch: vi.fn(),
 }));
 
 function makeModules(enemyCreatureOnBoard: boolean) {
@@ -451,11 +453,26 @@ describe("online matches", () => {
     expect(useGameStore.getState()).toMatchObject({ screen: "game", mode: "online", online: { player: "player2" } });
   });
 
-  it("leaving forgets the seat", async () => {
+  it("leaving a match in progress tells the server, which forfeits it", async () => {
+    vi.mocked(api.joinOnlineMatch).mockResolvedValue({ code: "ABC234", player: "player2", token: "t2", matchId: "m1" });
+    vi.mocked(api.fetchMatchState).mockResolvedValue(makeState("ember-knight", false));
+    vi.mocked(api.leaveMatch).mockResolvedValue(undefined);
+    await useGameStore.getState().joinOnlineGame("ABC234", DECK);
+
+    useGameStore.getState().leaveOnline();
+
+    expect(api.leaveMatch).toHaveBeenCalledWith("m1");
+    expect(api.cancelOnlineMatch).not.toHaveBeenCalled();
+  });
+
+  it("leaving forgets the seat, and cancels a game still waiting for an opponent", async () => {
     vi.mocked(api.createOnlineMatch).mockResolvedValue({ code: "ABC234", player: "player1", token: "t1" });
+    vi.mocked(api.cancelOnlineMatch).mockResolvedValue(undefined);
     await useGameStore.getState().hostOnlineGame(DECK);
 
     useGameStore.getState().leaveOnline();
+
+    expect(api.cancelOnlineMatch).toHaveBeenCalledWith("ABC234");
 
     expect(api.setPlayerToken).toHaveBeenLastCalledWith(null);
     expect(useGameStore.getState()).toMatchObject({ mode: "local", online: null });

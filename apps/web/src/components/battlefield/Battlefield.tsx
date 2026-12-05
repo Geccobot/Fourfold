@@ -1,9 +1,11 @@
 import type { KeyboardEvent, ReactNode } from "react";
 import { motion } from "framer-motion";
+import { Lock, Shield } from "lucide-react";
 import { getLaneScores, getLaneWinner, getModuleScore } from "@fourfold/game-engine";
 import type { GameState, PlayerId } from "@fourfold/game-engine/types";
 import type { TargetKind, TargetValue } from "../../lib/targeting";
 import { HiddenCard } from "../cards/Card";
+import { getModuleStatus } from "../../lib/moduleStatus";
 
 export const laneNames = ["The Cinder March", "Moonwater Basin", "Skyroot Pass"];
 
@@ -136,8 +138,29 @@ function ModuleZone({
   onTarget,
   cardText,
 }: ModuleZoneProps) {
+  // Lock and protection are public: both players see them on the board.
+  const status = getModuleStatus(module, game.turn);
+  const { locked, lockText, protectText: shieldText } = status;
+  const shielded = status.protected;
+
   const content = (
     <>
+      {(locked || shielded) && (
+        <span className="module-status">
+          {locked && (
+            <span className="module-badge is-locked" title={lockText}>
+              <Lock size={10} aria-hidden="true" /> {status.lockLabel}
+              <span className="visually-hidden">: {lockText}</span>
+            </span>
+          )}
+          {shielded && (
+            <span className="module-badge is-shielded" title={shieldText}>
+              <Shield size={10} aria-hidden="true" /> Protected
+              <span className="visually-hidden">: {shieldText}</span>
+            </span>
+          )}
+        </span>
+      )}
       <ModuleCards
         creatures={module.creatures}
         supports={module.supports ?? []}
@@ -173,10 +196,11 @@ function ModuleZone({
   return (
     <button
       type="button"
-      className={`module-zone ${zoneClass}${highlightPlace ? " can-place" : ""}`}
+      className={`module-zone ${zoneClass}${highlightPlace && !locked ? " can-place" : ""}${locked ? " is-locked" : ""}`}
       onClick={() => onPlace(module.id)}
-      disabled={!canPlace}
-      aria-label={placeLabel}
+      disabled={!canPlace || locked}
+      aria-label={locked ? `${placeLabel} (locked)` : placeLabel}
+      title={locked ? lockText : undefined}
     >
       {content}
     </button>

@@ -111,3 +111,16 @@ export function getLobbyStatus(rawCode: string, token: string | undefined) {
         matchId: lobby.matchId ?? null,
     };
 }
+
+/** The host gives up waiting: the code stops working. Only the host can cancel. */
+export function cancelLobby(rawCode: string, token: string | undefined) {
+    const lobby = lobbies.get(normalizeCode(rawCode));
+
+    if (!lobby) throw new OnlineError("No game found with that code.", 404);
+    if (!token || lobby.tokens.player1 !== token) {
+        throw new OnlineError("Only the host can cancel this game.", 403);
+    }
+    if (lobby.matchId) throw new OnlineError("The game has already started.", 409);
+
+    lobbies.delete(lobby.code);
+}

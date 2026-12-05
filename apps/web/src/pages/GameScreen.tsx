@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { ArrowLeft, Crosshair, Home, RotateCcw, Swords, Trophy } from "lucide-react";
+import { ArrowLeft, Crosshair, Home, RotateCcw, Swords, Trophy, WifiOff } from "lucide-react";
 import { Battlefield } from "../components/battlefield/Battlefield";
 import { PlayerHand } from "../components/hand/PlayerHand";
 import { TurnIndicator } from "../components/game/TurnIndicator";
@@ -89,6 +89,13 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
                   ? `${names[game.winner]} wins!`
                   : "Match drawn"}
           </h1>
+          {game.endReason === "forfeit" && game.winner && (
+            <p className="match-result-note">
+              {viewer === game.winner
+                ? `${names[game.winner === "player1" ? "player2" : "player1"]} left the match, so you win.`
+                : `${names[game.winner === "player1" ? "player2" : "player1"]} left the match.`}
+            </p>
+          )}
 
           <div className="match-result-score">
             {(["player1", "player2"] as const).map((player) => (
@@ -165,6 +172,17 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
         </p>
         <h1>Claim the <em>lanes</em></h1>
       </div>
+
+      {viewer && game.presence && !game.presence[awayPlayer].connected && (
+        <div className="opponent-away" role="status">
+          <WifiOff size={16} aria-hidden="true" />
+          <span>
+            <strong>{names[awayPlayer]} seems to have disconnected.</strong> The match is
+            saved: they can rejoin by reopening the game on their device. You can wait,
+            or leave (you won't get the win if you leave).
+          </span>
+        </div>
+      )}
 
       <PlayerHand
         player={awayPlayer}
