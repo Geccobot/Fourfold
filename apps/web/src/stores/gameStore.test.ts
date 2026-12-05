@@ -214,6 +214,35 @@ describe("round results and deck decisions", () => {
   });
 });
 
+describe("double clicks", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+    useGameStore.setState(useGameStore.getInitialState(), true);
+  });
+
+  it("sends only one pass when Pass is clicked twice quickly", async () => {
+    await startMatchWith("ember-knight", false);
+    vi.mocked(api.passTurn).mockResolvedValue({});
+
+    const { pass } = useGameStore.getState();
+    await Promise.all([pass(), pass()]);
+
+    expect(api.passTurn).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends only one play when a target is clicked twice quickly", async () => {
+    await startMatchWith("ember-knight", true);
+    useGameStore.getState().selectCard("p1-card-1");
+    await useGameStore.getState().playSelectedCard(0);
+
+    const { chooseTarget } = useGameStore.getState();
+    await Promise.all([chooseTarget("enemy-1"), chooseTarget("enemy-1")]);
+
+    expect(api.playCard).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("deck editing", () => {
   beforeEach(() => {
     localStorage.clear();
