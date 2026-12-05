@@ -13,7 +13,7 @@ import {
   type PlayerId,
 } from "../services/api";
 import type { CardDefinition, EffectTargets } from "@fourfold/game-engine/types";
-import { DEFAULT_DECK } from "../data/cards";
+import { DECK_SIZE, DEFAULT_DECK } from "../data/cards";
 import {
   findNextSlot,
   getCandidates,
@@ -91,6 +91,9 @@ interface GameStore {
   openScreen: (screen: Screen) => void;
   addDeckCard: (cardId: string) => void;
   removeDeckCard: (cardId: string) => void;
+  /** Replace the whole deck, e.g. with a prebuilt starter deck. */
+  loadDeck: (cardIds: readonly string[]) => void;
+  clearDeck: () => void;
   selectCard: (cardId: string | null) => void;
   playSelectedCard: (moduleId: number) => Promise<void>;
   chooseTarget: (value: TargetValue) => Promise<void>;
@@ -220,8 +223,10 @@ export const useGameStore = create<GameStore>()(
       startGame: async () => {
         const deckIds = get().deckIds;
 
-        if (deckIds.length < 5) {
-          set({ message: "Your deck must contain at least 5 cards." });
+        if (deckIds.length !== DECK_SIZE) {
+          set({
+            message: `Your deck must contain exactly ${DECK_SIZE} cards (it has ${deckIds.length}).`,
+          });
           return;
         }
 
@@ -294,8 +299,8 @@ export const useGameStore = create<GameStore>()(
           return;
         }
       
-        if (currentDeck.length >= 20) {
-          set({ message: "Your deck already contains 20 cards." });
+        if (currentDeck.length >= DECK_SIZE) {
+          set({ message: `Your deck already contains ${DECK_SIZE} cards.` });
           return;
         }
       
@@ -316,6 +321,10 @@ export const useGameStore = create<GameStore>()(
           message: null,
         });
       },
+
+      loadDeck: (cardIds) => set({ deckIds: [...cardIds], message: null }),
+
+      clearDeck: () => set({ deckIds: [], message: null }),
 
       selectCard: (cardId) =>
         set({
@@ -455,6 +464,17 @@ export const useGameStore = create<GameStore>()(
     },
     {
       name: "fourfold-deck",
+      // Version 0 defaulted to the whole catalog, which is not a legal deck.
+      version: 1,
+      migrate: (persisted) => {
+        const deckIds = (persisted as { deckIds?: unknown } | undefined)?.deckIds;
+        return {
+          deckIds:
+            Array.isArray(deckIds) && deckIds.length <= DECK_SIZE
+              ? (deckIds as string[])
+              : DEFAULT_DECK,
+        } as GameStore;
+      },
       partialize: (state) => ({
         deckIds: state.deckIds,
       }),

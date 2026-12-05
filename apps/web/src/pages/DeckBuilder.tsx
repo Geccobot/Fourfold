@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Check, Plus, RotateCcw, Sparkles } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/cards/Card";
-import { ELEMENT_LABELS } from "../data/cards";
+import { STARTER_DECKS } from "@fourfold/game-engine/starterDecks";
+import { DECK_SIZE, ELEMENT_LABELS } from "../data/cards";
 import { fetchCardCatalog } from "../services/api";
 import { useGameStore } from "../stores/gameStore";
 
@@ -15,6 +16,9 @@ export function DeckBuilder({ onBack, onStart }: DeckBuilderProps) {
   const deckIds = useGameStore((state) => state.deckIds);
   const addDeckCard = useGameStore((state) => state.addDeckCard);
   const removeDeckCard = useGameStore((state) => state.removeDeckCard);
+  const loadDeck = useGameStore((state) => state.loadDeck);
+  const clearDeck = useGameStore((state) => state.clearDeck);
+  const deckReady = deckIds.length === DECK_SIZE;
   const query = useQuery({ queryKey: ["cards"], queryFn: fetchCardCatalog });
   const cards = query.data ?? [];
   const elementCounts = cards.reduce<Record<string, number>>((counts, card) => {
@@ -39,8 +43,32 @@ export function DeckBuilder({ onBack, onStart }: DeckBuilderProps) {
           <div className="page-heading">
             <p className="eyebrow"><Sparkles size={14} /> PREPARE FOR THE CONFLICT</p>
             <h1>Deck <em>forge</em></h1>
-            <p>Choose your creatures. Each player takes a copy of this deck into the local match.</p>
+            <p>Start from a prebuilt deck or forge your own: exactly {DECK_SIZE} cards, at most 2 copies of each. Each player takes a copy of this deck into the local match.</p>
           </div>
+
+          <section className="starter-decks" aria-label="Prebuilt decks">
+            <p className="eyebrow">PREBUILT DECKS</p>
+            <div className="starter-deck-list">
+              {STARTER_DECKS.map((deck) => {
+                const inUse =
+                  deckIds.length === deck.cards.length &&
+                  [...deckIds].sort().join() === [...deck.cards].sort().join();
+
+                return (
+                  <button
+                    type="button"
+                    key={deck.id}
+                    className={`starter-deck element-${deck.element}${inUse ? " is-active" : ""}`}
+                    onClick={() => loadDeck(deck.cards)}
+                    aria-pressed={inUse}
+                  >
+                    <strong>{deck.name}</strong>
+                    <small>{ELEMENT_LABELS[deck.element]} · {deck.cards.length} cards</small>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
           {query.isLoading && <p className="query-message">Gathering the card catalog…</p>}
           {query.isError && <p className="query-error" role="alert">{query.error.message}</p>}
           {!query.isLoading && !query.isError && (
@@ -68,6 +96,7 @@ export function DeckBuilder({ onBack, onStart }: DeckBuilderProps) {
                       <button
                         className={`add-card ${inDeck ? "added" : ""}`}
                         onClick={() => addDeckCard(card.id)}
+                        disabled={quantity >= 2 || deckIds.length >= DECK_SIZE}
                       >
                         {inDeck ? <Check size={15} /> : <Plus size={15} />}
                         {inDeck ? `In deck (${quantity})` : "Add"}
@@ -84,7 +113,7 @@ export function DeckBuilder({ onBack, onStart }: DeckBuilderProps) {
           <div className="deck-summary">
             <p className="eyebrow">YOUR DECK</p>
             <div className="deck-count">
-              {deckIds.length}<span> CARDS</span>
+              {deckIds.length}<span> / {DECK_SIZE} CARDS</span>
             </div>
             <div className="deck-elements">
               {(["fire", "water", "wind", "earth"] as const).map((element) => (
@@ -105,12 +134,15 @@ export function DeckBuilder({ onBack, onStart }: DeckBuilderProps) {
                 ) : null;
               }) : <p className="deck-empty">Add creatures from the catalog to get started.</p>}
             </div>
-            <Button className="launch-button" onClick={onStart} disabled={deckIds.length === 0}>
+            {!deckReady && (
+              <p className="deck-requirement">
+                Add {Math.max(DECK_SIZE - deckIds.length, 0)} more {DECK_SIZE - deckIds.length === 1 ? "card" : "cards"} to begin.
+              </p>
+            )}
+            <Button className="launch-button" onClick={onStart} disabled={!deckReady}>
               Begin local match <span>→</span>
             </Button>
-            <button className="reset-deck" onClick={() => {
-              deckIds.forEach((id) => removeDeckCard(id));
-            }} disabled={deckIds.length === 0}>
+            <button className="reset-deck" onClick={clearDeck} disabled={deckIds.length === 0}>
               <RotateCcw size={13} /> Clear deck
             </button>
             <p className="local-note">Deck changes are saved in this browser. Backend deck sync can be connected when the API is ready.</p>

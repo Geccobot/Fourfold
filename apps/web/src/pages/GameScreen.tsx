@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { ArrowLeft, Crosshair, RotateCcw, Swords } from "lucide-react";
 import { Battlefield } from "../components/battlefield/Battlefield";
 import { PlayerHand } from "../components/hand/PlayerHand";
@@ -33,6 +34,15 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
   const cancelTargeting = useGameStore((state) => state.cancelTargeting);
   const pass = useGameStore((state) => state.pass);
   const startGame = useGameStore((state) => state.startGame);
+  const cardText = useMemo(
+    () =>
+      new Map(
+        cardCatalog
+          .filter((card) => card.description)
+          .map((card) => [card.id, card.description as string]),
+      ),
+    [cardCatalog],
+  );
 
   if (!game) return null;
   if (game.status === "finished") {
@@ -164,6 +174,7 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
         onPlace={playSelectedCard}
         targeting={targeting}
         onTarget={chooseTarget}
+        cardText={cardText}
       />
 
       <PlayerHand

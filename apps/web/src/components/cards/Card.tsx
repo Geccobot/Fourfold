@@ -36,7 +36,7 @@ export function Card({ card, selected = false, onClick, compact = false }: CardP
         <span className="card-element">
   {ELEMENT_LABELS[card.element]} {card.type ?? "creature"}
 </span>
-        {!compact && <span className="card-description">{card.description}</span>}
+        {card.description && <span className="card-description">{card.description}</span>}
       </span>
     </motion.button>
   );
