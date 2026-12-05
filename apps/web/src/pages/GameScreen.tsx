@@ -4,6 +4,8 @@ import { PlayerHand } from "../components/hand/PlayerHand";
 import { TurnIndicator } from "../components/game/TurnIndicator";
 import { Button } from "../components/ui/button";
 import { useGameStore } from "../stores/gameStore";
+import { getCurrentActor } from "@fourfold/game-engine";
+import { RoundIndicator } from "../components/game/RoundIndicator";
 
 interface GameScreenProps {
   onBack: () => void;
@@ -21,7 +23,33 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
   const startGame = useGameStore((state) => state.startGame);
 
   if (!game) return null;
-  const actor = game.activePlayer;
+  if (game.status === "finished") {
+    return (
+      <main className="game-screen">
+        <section className="match-result">
+          <p className="eyebrow">MATCH COMPLETE</p>
+          <h1>
+            {game.winner
+              ? `${game.winner === "player1" ? "Player One" : "Player Two"} Wins!`
+              : "Match Drawn"}
+          </h1>
+  
+          <p>
+            Final score: {game.roundWins.player1} – {game.roundWins.player2}
+          </p>
+  
+          <Button onClick={startGame}>
+            <RotateCcw size={16} /> Play Again
+          </Button>
+  
+          <Button variant="ghost" onClick={onBack}>
+            Back to Home
+          </Button>
+        </section>
+      </main>
+    );
+  }
+  const actor = getCurrentActor(game);
 
   return (
     <main className="game-screen">
@@ -55,6 +83,19 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
         onPass={pass}
       />
 
+      <RoundIndicator game={game} />
+
+      {game.lastTurnEvents?.length > 0 && (
+  <div className="effect-log">
+    <h3>Turn Effects</h3>
+
+    {game.lastTurnEvents.map((event, index) => (
+      <p key={`${event.turn}-${index}`}>
+        {event.message}
+      </p>
+    ))}
+  </div>
+)}
       <Battlefield
         game={game}
         actor={actor}

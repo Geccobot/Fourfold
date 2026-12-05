@@ -13,11 +13,13 @@ interface DeckBuilderProps {
 
 export function DeckBuilder({ onBack, onStart }: DeckBuilderProps) {
   const deckIds = useGameStore((state) => state.deckIds);
-  const toggleDeckCard = useGameStore((state) => state.toggleDeckCard);
+  const addDeckCard = useGameStore((state) => state.addDeckCard);
+  const removeDeckCard = useGameStore((state) => state.removeDeckCard);
   const query = useQuery({ queryKey: ["cards"], queryFn: fetchCardCatalog });
   const cards = query.data ?? [];
   const elementCounts = cards.reduce<Record<string, number>>((counts, card) => {
-    if (deckIds.includes(card.id)) counts[card.element] = (counts[card.element] ?? 0) + 1;
+    const quantity = deckIds.filter((id) => id === card.id).length;
+    counts[card.element] = (counts[card.element] ?? 0) + quantity;
     return counts;
   }, {});
 
@@ -44,14 +46,33 @@ export function DeckBuilder({ onBack, onStart }: DeckBuilderProps) {
           {!query.isLoading && !query.isError && (
             <div className="catalog-grid">
               {cards.map((card) => {
-                const inDeck = deckIds.includes(card.id);
+                const quantity = deckIds.filter((id) => id === card.id).length;
+                const inDeck = quantity > 0;
+
                 return (
-                  <div className={`catalog-card${inDeck ? " catalog-card-added" : ""}`} key={card.id}>
+                  <div
+                    className={`catalog-card${inDeck ? " catalog-card-added" : ""}`}
+                    key={card.id}
+                  >
                     <Card card={card} />
-                    <button className={`add-card ${inDeck ? "added" : ""}`} onClick={() => toggleDeckCard(card.id)} aria-label={`${inDeck ? "Remove" : "Add"} ${card.name} ${inDeck ? "from" : "to"} deck`}>
-                      {inDeck ? <Check size={15} /> : <Plus size={15} />}
-                      {inDeck ? "In deck" : "Add"}
-                    </button>
+
+                    <div className="card-actions">
+                      <button
+                        className="add-card"
+                        onClick={() => removeDeckCard(card.id)}
+                        disabled={quantity === 0}
+                      >
+                        − Remove
+                      </button>
+
+                      <button
+                        className={`add-card ${inDeck ? "added" : ""}`}
+                        onClick={() => addDeckCard(card.id)}
+                      >
+                        {inDeck ? <Check size={15} /> : <Plus size={15} />}
+                        {inDeck ? `In deck (${quantity})` : "Add"}
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -62,7 +83,9 @@ export function DeckBuilder({ onBack, onStart }: DeckBuilderProps) {
         <aside className="deck-sidebar">
           <div className="deck-summary">
             <p className="eyebrow">YOUR DECK</p>
-            <div className="deck-count">{deckIds.length}<span> CREATURES</span></div>
+            <div className="deck-count">
+              {deckIds.length}<span> CARDS</span>
+            </div>
             <div className="deck-elements">
               {(["fire", "water", "wind", "earth"] as const).map((element) => (
                 <div className={`element-count element-${element}`} key={element}>
@@ -77,7 +100,7 @@ export function DeckBuilder({ onBack, onStart }: DeckBuilderProps) {
                   <div className="deck-list-item" key={`${id}-${index}`}>
                     <span className={`player-dot element-${card.element}`} />
                     <span>{card.name}</span><b>{card.baseScore}</b>
-                    <button onClick={() => toggleDeckCard(id)} aria-label={`Remove ${card.name} from deck`}>×</button>
+                    <button onClick={() => removeDeckCard(id)} aria-label={`Remove ${card.name} from deck`}>×</button>
                   </div>
                 ) : null;
               }) : <p className="deck-empty">Add creatures from the catalog to get started.</p>}
@@ -86,7 +109,7 @@ export function DeckBuilder({ onBack, onStart }: DeckBuilderProps) {
               Begin local match <span>→</span>
             </Button>
             <button className="reset-deck" onClick={() => {
-              deckIds.forEach((id) => toggleDeckCard(id));
+              deckIds.forEach((id) => removeDeckCard(id));
             }} disabled={deckIds.length === 0}>
               <RotateCcw size={13} /> Clear deck
             </button>

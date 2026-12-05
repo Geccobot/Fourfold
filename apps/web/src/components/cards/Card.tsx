@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
-import { ELEMENT_LABELS, type CardDefinition } from "../../data/cards";
-
+import { ELEMENT_LABELS } from "../../data/cards";
+import type { CardDefinition } from "@fourfold/game-engine/types";
 interface CardProps {
   card: CardDefinition;
   selected?: boolean;
@@ -33,7 +33,9 @@ export function Card({ card, selected = false, onClick, compact = false }: CardP
       </span>
       <span className="card-copy">
         <span className="card-name">{card.name}</span>
-        <span className="card-element">{ELEMENT_LABELS[card.element]} creature</span>
+        <span className="card-element">
+  {ELEMENT_LABELS[card.element]} {card.type ?? "creature"}
+</span>
         {!compact && <span className="card-description">{card.description}</span>}
       </span>
     </motion.button>

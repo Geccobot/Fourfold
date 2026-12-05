@@ -273,8 +273,20 @@ a { color: inherit; text-decoration: none; }
 .catalog-card .card-element { font-size: 8px; }
 .catalog-card .card-description { display: block; }
 .catalog-card-added .creature-card { border-color: rgba(201,167,106,.51); }
-.add-card { position: absolute; right: 7px; bottom: 7px; display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 3px; background: #191c17; color: #aaa99d; font-size: 8px; cursor: pointer; }
-.add-card:hover { border-color: rgba(201,167,106,.55); color: var(--ink); }
+.add-card {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #191c17;
+  color: #aaa99d;
+  font-size: 8px;
+  cursor: pointer;
+}.add-card:hover { border-color: rgba(201,167,106,.55); color: var(--ink); }
 .add-card.added { border-color: rgba(138,161,126,.34); color: #9fb194; }
 .deck-sidebar { align-self: start; }
 .deck-summary { position: sticky; top: 20px; padding: 18px 17px 15px; border: 1px solid var(--line); border-radius: 5px; background: rgba(26,29,24,.92); }
@@ -299,6 +311,85 @@ a { color: inherit; text-decoration: none; }
 .local-note { margin: 11px 0 0; color: #71746c; font-size: 8px; line-height: 1.55; text-align: center; }
 .query-message, .query-error { padding: 20px; color: #bbb5a6; font-family: Georgia, serif; font-size: 13px; }
 .query-error { color: #e49a79; }
+
+.round-indicator {
+  width: min(100% - 32px, 1100px);
+  margin: 12px auto;
+  padding: 12px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.round-heading,
+.round-scores {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.round-heading {
+  font-size: 0.7rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.round-scores {
+  margin-top: 10px;
+}
+
+.round-scores > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.round-scores > div span {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.round-scores strong {
+  font-size: 1.4rem;
+}
+
+.round-versus {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.round-leader {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.card-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.card-actions .add-card {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-quantity {
+  min-width: 20px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.add-card:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 
 @media (min-width: 1100px) {
   .game-screen { padding-right: 8%; padding-left: 8%; }

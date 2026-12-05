@@ -34,6 +34,7 @@ export function PlayerHand({ player, hand, active, selectedCardId, onSelect }: P
                 element: creature.element,
                 baseScore: creature.baseScore,
                 description: "A creature ready to answer the call.",
+                effects: [],
               };
               return (
                 <Card
