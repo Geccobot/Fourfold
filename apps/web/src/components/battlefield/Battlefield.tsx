@@ -39,7 +39,13 @@ export function Battlefield({ game, actor, selectedCardId, onPlace }: Battlefiel
                 disabled={!actor || actor !== upper.owner || !selectedCardId}
                 aria-label={`Place selected creature in Player Two's ${name} module`}
               >
-                <ModuleCards creatures={upper.creatures} />
+                <ModuleCards
+                  creatures={upper.creatures}
+                  supports={upper.supports ?? []}
+                  pendingSpells={(game.pendingSpells ?? []).filter(
+                    (spell) => spell.moduleId === upper.id
+                  )}
+                />
                 <span className="zone-total">{getModuleScore(upper)}</span>
               </button>
               <div className="lane-center">
@@ -58,7 +64,13 @@ export function Battlefield({ game, actor, selectedCardId, onPlace }: Battlefiel
                 disabled={!actor || actor !== lower.owner || !selectedCardId}
                 aria-label={`Place selected creature in Player One's ${name} module`}
               >
-                <ModuleCards creatures={lower.creatures} />
+                <ModuleCards
+                  creatures={lower.creatures}
+                  supports={lower.supports ?? []}
+                  pendingSpells={(game.pendingSpells ?? []).filter(
+                    (spell) => spell.moduleId === lower.id
+                  )}
+                />
                 <span className="zone-total">{getModuleScore(lower)}</span>
               </button>
               <div className="lane-rune" aria-hidden="true">{["ᚠ", "ᛟ", "ᚱ"][laneId]}</div>
@@ -73,18 +85,69 @@ export function Battlefield({ game, actor, selectedCardId, onPlace }: Battlefiel
   );
 }
 
-function ModuleCards({ creatures }: { creatures: GameState["modules"][number]["creatures"] }) {
+
+function ModuleCards({
+  creatures,
+  supports,
+  pendingSpells,
+}: {
+  creatures: GameState["modules"][number]["creatures"];
+  supports: NonNullable<GameState["modules"][number]["supports"]>;
+  pendingSpells: NonNullable<GameState["pendingSpells"]>;
+}) {
   return (
     <span className="module-creatures">
       {creatures.map((creature) => (
-        <motion.span key={creature.id} initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }}>
+        <motion.span
+          key={creature.id}
+          initial={{ opacity: 0, scale: 0.7 }}
+          animate={{ opacity: 1, scale: 1 }}
+        >
           {creature.revealed ? (
-            <span className={`revealed-chip element-${creature.element}`} title={`${creature.name} · ${creature.baseScore}`}>
-              <span>{creature.name}</span><b>{creature.baseScore}</b>
+            <span className={`revealed-chip element-${creature.element}`}>
+              <span>{creature.name}</span>
+              <b>{creature.currentScore ?? creature.baseScore}</b>
             </span>
-          ) : <HiddenCard />}
+          ) : (
+            <HiddenCard />
+          )}
+        </motion.span>
+      ))}
+
+      {supports.map((support) => (
+        <motion.span
+          key={support.id}
+          initial={{ opacity: 0, scale: 0.7 }}
+          animate={{ opacity: 1, scale: 1 }}
+        >
+          {support.revealed ? (
+            <span className={`revealed-chip element-${support.element}`}>
+              <span>{support.name}</span>
+              <b>Support</b>
+            </span>
+          ) : (
+            <HiddenCard />
+          )}
+        </motion.span>
+      ))}
+
+      {pendingSpells.map((spell) => (
+        <motion.span
+          key={spell.id}
+          initial={{ opacity: 0, scale: 0.7 }}
+          animate={{ opacity: 1, scale: 1 }}
+        >
+          {spell.revealed ? (
+            <span className={`revealed-chip element-${spell.element}`}>
+              <span>{spell.name}</span>
+              <b>Spell</b>
+            </span>
+          ) : (
+            <HiddenCard />
+          )}
         </motion.span>
       ))}
     </span>
   );
 }
+

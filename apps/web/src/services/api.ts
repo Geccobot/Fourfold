@@ -147,4 +147,5 @@ export interface MatchStateResponse {
   pendingActions: GameState["pendingActions"];
   lastTurnEvents: GameState["lastTurnEvents"];
   createdAt: string;
+  pendingSpells: NonNullable<GameState["pendingSpells"]>;
 }

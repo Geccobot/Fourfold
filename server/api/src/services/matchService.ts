@@ -56,6 +56,7 @@ export function getMatchService(matchId: string) {
 
 export function getMatchStateService(matchId: string) {
     const match = matches.get(matchId);
+    
 
     if (!match) {
         return null;
@@ -100,6 +101,7 @@ export function getMatchStateService(matchId: string) {
             ),
         })),
         createdAt: match.createdAt,
+        pendingSpells: match.state.game.pendingSpells ?? [],
     };
 }
 
