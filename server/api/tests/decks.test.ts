@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
 import app from "../src/app.js";
+import { STARTER_DECKS } from "@fourfold/game-engine/starterDecks";
+
+// Legal 20-card decks (two copies of most cards).
+const DECK = [...STARTER_DECKS[0].cards];
+const OTHER_DECK = [...STARTER_DECKS[3].cards];
 
 describe("Deck API validation", () => {
     it("should return 404 when updating a deck that does not exist", async () => {
@@ -8,7 +13,7 @@ describe("Deck API validation", () => {
             url: "/api/decks/deck-that-does-not-exist",
             payload: {
                 name: "Updated Deck",
-                cardIds: ["ember-knight"],
+                cardIds: DECK,
             },
         });
 
@@ -88,7 +93,7 @@ describe("Deck API validation", () => {
             url: "/api/decks",
             payload: {
                 name: "Automated Test Deck",
-                cardIds: ["ember-knight", "drowned-oracle"],
+                cardIds: DECK,
             },
         });
 
@@ -98,7 +103,7 @@ describe("Deck API validation", () => {
         const deckId = createdDeck.id;
 
         expect(createdDeck.name).toBe("Automated Test Deck");
-        expect(createdDeck.cards).toHaveLength(2);
+        expect(createdDeck.cards).toHaveLength(20);
 
         
         const getResponse = await app.inject({
@@ -115,13 +120,13 @@ describe("Deck API validation", () => {
             url: `/api/decks/${deckId}`,
             payload: {
                 name: "Updated Automated Deck",
-                cardIds: ["stone-warden"],
+                cardIds: OTHER_DECK,
             },
         });
 
         expect(updateResponse.statusCode).toBe(200);
         expect(updateResponse.json().name).toBe("Updated Automated Deck");
-        expect(updateResponse.json().cards).toHaveLength(1);
+        expect(updateResponse.json().cards).toHaveLength(20);
 
         
         const deleteResponse = await app.inject({
@@ -138,5 +143,15 @@ describe("Deck API validation", () => {
         });
 
         expect(verifyResponse.statusCode).toBe(404);
+    });
+
+    it("should reject creating a deck that is not exactly 20 cards", async () => {
+        const response = await app.inject({
+            method: "POST",
+            url: "/api/decks",
+            payload: { name: "Short Deck", cardIds: DECK.slice(0, 19) },
+        });
+
+        expect(response.statusCode).toBe(400);
     });
 });

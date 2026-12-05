@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { STARTER_DECKS } from "@fourfold/game-engine/starterDecks";
 import { CARD_CATALOG, DEFAULT_DECK } from "../data/cards";
 import * as api from "../services/api";
 import type { MatchStateResponse } from "../services/api";
@@ -237,5 +238,28 @@ describe("deck editing", () => {
 
     expect(useGameStore.getState().deckIds).toHaveLength(2);
     expect(useGameStore.getState().message).toMatch(/2 copies/);
+  });
+
+  it("starts new players on a legal 20-card prebuilt deck", () => {
+    expect(useGameStore.getState().deckIds).toEqual([...STARTER_DECKS[0].cards]);
+    expect(useGameStore.getState().deckIds).toHaveLength(20);
+  });
+
+  it("loads a prebuilt deck and clears the deck", () => {
+    useGameStore.getState().loadDeck(STARTER_DECKS[2].cards);
+    expect(useGameStore.getState().deckIds).toEqual([...STARTER_DECKS[2].cards]);
+
+    useGameStore.getState().clearDeck();
+    expect(useGameStore.getState().deckIds).toEqual([]);
+  });
+
+  it("will not start a match unless the deck has exactly 20 cards", async () => {
+    vi.mocked(api.createMatch).mockClear();
+    useGameStore.setState({ deckIds: DEFAULT_DECK.slice(0, 19) });
+
+    await useGameStore.getState().startGame();
+
+    expect(api.createMatch).not.toHaveBeenCalled();
+    expect(useGameStore.getState().message).toMatch(/exactly 20 cards/);
   });
 });

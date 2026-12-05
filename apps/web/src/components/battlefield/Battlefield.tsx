@@ -20,6 +20,8 @@ interface BattlefieldProps {
   onPlace: (moduleId: number) => void;
   targeting?: TargetingView | null;
   onTarget?: (value: TargetValue) => void;
+  /** Rules text for each catalog card id, so revealed cards say what they do. */
+  cardText?: ReadonlyMap<string, string>;
 }
 
 type GameModule = GameState["modules"][number];
@@ -31,6 +33,7 @@ export function Battlefield({
   onPlace,
   targeting = null,
   onTarget,
+  cardText,
 }: BattlefieldProps) {
   return (
     <div className="battlefield" aria-label="Six-module battlefield">
@@ -60,6 +63,7 @@ export function Battlefield({
                 onPlace={onPlace}
                 targeting={targeting}
                 onTarget={onTarget}
+                cardText={cardText}
               />
               <div className="lane-center">
                 <span className="lane-name">{name}</span>
@@ -80,6 +84,7 @@ export function Battlefield({
                 onPlace={onPlace}
                 targeting={targeting}
                 onTarget={onTarget}
+                cardText={cardText}
               />
               <div className="lane-rune" aria-hidden="true">{["ᚠ", "ᛟ", "ᚱ"][laneId]}</div>
               <span className="visually-hidden">
@@ -103,6 +108,7 @@ interface ModuleZoneProps {
   onPlace: (moduleId: number) => void;
   targeting: TargetingView | null;
   onTarget?: (value: TargetValue) => void;
+  cardText?: ReadonlyMap<string, string>;
 }
 
 function ModuleZone({
@@ -115,6 +121,7 @@ function ModuleZone({
   onPlace,
   targeting,
   onTarget,
+  cardText,
 }: ModuleZoneProps) {
   const content = (
     <>
@@ -124,6 +131,7 @@ function ModuleZone({
         pendingSpells={(game.pendingSpells ?? []).filter((spell) => spell.moduleId === module.id)}
         targeting={targeting}
         onTarget={onTarget}
+        cardText={cardText}
       />
       <span className="zone-total">{getModuleScore(module)}</span>
     </>
@@ -207,9 +215,34 @@ interface ModuleCardsProps {
   pendingSpells: NonNullable<GameState["pendingSpells"]>;
   targeting: TargetingView | null;
   onTarget?: (value: TargetValue) => void;
+  cardText?: ReadonlyMap<string, string>;
 }
 
-function ModuleCards({ creatures, supports, pendingSpells, targeting, onTarget }: ModuleCardsProps) {
+interface RevealedChipProps {
+  name: string;
+  element: string;
+  cardId?: string;
+  /** Score for creatures, or the card type for supports and spells. */
+  badge: ReactNode;
+  cardText?: ReadonlyMap<string, string>;
+}
+
+/** A face-up card on the board: its name, score or type, and what it does. */
+function RevealedChip({ name, element, cardId, badge, cardText }: RevealedChipProps) {
+  const text = cardId ? cardText?.get(cardId) : undefined;
+
+  return (
+    <span className={`revealed-chip element-${element}`} title={text ? `${name}: ${text}` : name}>
+      <span className="chip-head">
+        <span>{name}</span>
+        <b>{badge}</b>
+      </span>
+      {text && <small className="chip-text">{text}</small>}
+    </span>
+  );
+}
+
+function ModuleCards({ creatures, supports, pendingSpells, targeting, onTarget, cardText }: ModuleCardsProps) {
   return (
     <span className="module-creatures">
       {creatures.map((creature) => (
@@ -226,10 +259,13 @@ function ModuleCards({ creatures, supports, pendingSpells, targeting, onTarget }
             onTarget={onTarget}
           >
             {creature.revealed ? (
-              <span className={`revealed-chip element-${creature.element}`}>
-                <span>{creature.name}</span>
-                <b>{creature.currentScore ?? creature.baseScore}</b>
-              </span>
+              <RevealedChip
+                name={creature.name}
+                element={creature.element}
+                cardId={creature.cardId}
+                badge={creature.currentScore ?? creature.baseScore}
+                cardText={cardText}
+              />
             ) : (
               <HiddenCard />
             )}
@@ -251,10 +287,13 @@ function ModuleCards({ creatures, supports, pendingSpells, targeting, onTarget }
             onTarget={onTarget}
           >
             {support.revealed ? (
-              <span className={`revealed-chip element-${support.element}`}>
-                <span>{support.name}</span>
-                <b>Support</b>
-              </span>
+              <RevealedChip
+                name={support.name}
+                element={support.element}
+                cardId={support.cardId}
+                badge="Support"
+                cardText={cardText}
+              />
             ) : (
               <HiddenCard />
             )}
@@ -276,10 +315,13 @@ function ModuleCards({ creatures, supports, pendingSpells, targeting, onTarget }
             onTarget={onTarget}
           >
             {spell.revealed ? (
-              <span className={`revealed-chip element-${spell.element}`}>
-                <span>{spell.name}</span>
-                <b>Spell</b>
-              </span>
+              <RevealedChip
+                name={spell.name}
+                element={spell.element}
+                cardId={spell.cardId}
+                badge="Spell"
+                cardText={cardText}
+              />
             ) : (
               <HiddenCard />
             )}

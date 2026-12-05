@@ -6,7 +6,7 @@ import {
     getMatchStateService,
 } from "../services/matchService.js";
 import { passMatchService } from "../services/matchService.js";
-import { playCardSchema } from "../schemas/matchSchema.js";
+import { passActionSchema, playCardSchema } from "../schemas/matchSchema.js";
 import { playCardService } from "../services/matchService.js";
 import { submitDecisionSchema } from "../schemas/matchSchema.js";
 import { submitDecisionService } from "../services/matchService.js";
@@ -87,12 +87,21 @@ export async function getMatchStateController(
 export async function passActionController(
     request: FastifyRequest<{
         Params: { matchId: string };
-        Body: { player: "player1" | "player2" };
     }>,
     reply: FastifyReply,
 ) {
     const { matchId } = request.params;
-    const { player } = request.body;
+
+    const parsed = passActionSchema.safeParse(request.body);
+
+    if (!parsed.success) {
+        return reply.status(400).send({
+            error: "Invalid pass request",
+            details: parsed.error.issues,
+        });
+    }
+
+    const { player } = parsed.data;
 
     try {
         const match = passMatchService(matchId, player);

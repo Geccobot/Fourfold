@@ -9,6 +9,7 @@
     "./cards": "./src/cards.ts",
     "./match": "./src/match.ts",
     "./deck": "./src/deck.ts",
-    "./registerAlpha": "./src/registerAlpha.ts"
+    "./registerAlpha": "./src/registerAlpha.ts",
+    "./starterDecks": "./src/starterDecks.ts"
   }
 }

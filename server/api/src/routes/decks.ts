@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from "fastify";
-import { getDecks, postDeck, getDeck, putDeck, deleteDeckController } from "../controllers/deckController";
+import { getDecks, postDeck, getDeck, putDeck, deleteDeckController } from "../controllers/deckController.js";
 
 const decksRoutes: FastifyPluginAsync = async (app) => {
   app.get("/", getDecks);

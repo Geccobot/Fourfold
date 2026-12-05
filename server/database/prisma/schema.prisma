@@ -6,6 +6,9 @@
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
+  // Emit ".js" import paths so the compiled package runs under plain Node (ESM).
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
 
 datasource db {
@@ -27,6 +30,6 @@ model DeckCard {
 
   deck  Deck  @relation(fields: [deckId], references: [id], onDelete: Cascade)
 
-  @@id([deckId, cardId])
-  @@unique([deckId, position])
+  // A deck may hold up to 2 copies of a card, so a card is identified by its slot.
+  @@id([deckId, position])
 }
