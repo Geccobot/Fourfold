@@ -22,6 +22,10 @@ interface BattlefieldProps {
   onTarget?: (value: TargetValue) => void;
   /** Rules text for each catalog card id, so revealed cards say what they do. */
   cardText?: ReadonlyMap<string, string>;
+  /** The player sitting at this screen, drawn on the home side (Player One locally). */
+  homePlayer?: PlayerId;
+  /** Display names. Defaults to Player One / Player Two. */
+  names?: Record<PlayerId, string>;
 }
 
 type GameModule = GameState["modules"][number];
@@ -34,18 +38,27 @@ export function Battlefield({
   targeting = null,
   onTarget,
   cardText,
+  homePlayer = "player1",
+  names,
 }: BattlefieldProps) {
+  const awayPlayer: PlayerId = homePlayer === "player1" ? "player2" : "player1";
+  const label = (player: PlayerId) =>
+    names?.[player] ?? (player === "player1" ? "Player One" : "Player Two");
+
   return (
     <div className="battlefield" aria-label="Six-module battlefield">
       <div className="battlefield-labels">
-        <span className="side-label player-two-label">PLAYER TWO <i /></span>
+        <span className="side-label player-two-label">{label(awayPlayer).toUpperCase()} <i /></span>
         <span className="lane-label">THREE CONTESTED LANES</span>
-        <span className="side-label player-one-label"><i /> PLAYER ONE</span>
+        <span className="side-label player-one-label"><i /> {label(homePlayer).toUpperCase()}</span>
       </div>
       <div className="lane-list">
         {laneNames.map((name, laneId) => {
-          const upper = game.modules.find((module) => module.id === laneId + 3);
-          const lower = game.modules.find((module) => module.id === laneId);
+          // Lane i is module i (Player One) against module i + 3 (Player Two).
+          const moduleOf = (player: PlayerId) =>
+            game.modules.find((module) => module.id === (player === "player1" ? laneId : laneId + 3));
+          const upper = moduleOf(awayPlayer);
+          const lower = moduleOf(homePlayer);
           if (!upper || !lower) return null;
 
           const scores = getLaneScores(game, laneId);
@@ -57,9 +70,9 @@ export function Battlefield({
                 module={upper}
                 game={game}
                 zoneClass="opponent-zone"
-                placeLabel={`Place selected card in Player Two's ${name} module`}
-                canPlace={actor === "player2" && actor === upper.owner && !!selectedCardId}
-                highlightPlace={actor === "player2" && !!selectedCardId}
+                placeLabel={`Place selected card in ${label(awayPlayer)}'s ${name} module`}
+                canPlace={actor === awayPlayer && actor === upper.owner && !!selectedCardId}
+                highlightPlace={actor === awayPlayer && !!selectedCardId}
                 onPlace={onPlace}
                 targeting={targeting}
                 onTarget={onTarget}
@@ -68,9 +81,9 @@ export function Battlefield({
               <div className="lane-center">
                 <span className="lane-name">{name}</span>
                 <div className="lane-score" aria-label={`${name} score`}>
-                  <strong className={winner === "player2" ? "winning-score" : ""}>{scores.player2}</strong>
+                  <strong className={winner === awayPlayer ? "winning-score" : ""}>{scores[awayPlayer]}</strong>
                   <span>{winner ? "LEADS" : "VS"}</span>
-                  <strong className={winner === "player1" ? "winning-score" : ""}>{scores.player1}</strong>
+                  <strong className={winner === homePlayer ? "winning-score" : ""}>{scores[homePlayer]}</strong>
                 </div>
                 <span className="lane-marker">0{laneId + 1}</span>
               </div>
@@ -78,9 +91,9 @@ export function Battlefield({
                 module={lower}
                 game={game}
                 zoneClass="home-zone"
-                placeLabel={`Place selected card in Player One's ${name} module`}
-                canPlace={actor === "player1" && actor === lower.owner && !!selectedCardId}
-                highlightPlace={actor === "player1" && !!selectedCardId}
+                placeLabel={`Place selected card in ${label(homePlayer)}'s ${name} module`}
+                canPlace={actor === homePlayer && actor === lower.owner && !!selectedCardId}
+                highlightPlace={actor === homePlayer && !!selectedCardId}
                 onPlace={onPlace}
                 targeting={targeting}
                 onTarget={onTarget}

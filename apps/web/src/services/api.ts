@@ -8,12 +8,61 @@ import type {
   ResolutionEvent,
 } from "@fourfold/game-engine/types";
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 
-const API_URL = apiBaseUrl?.replace(/\/$/, "");
+/**
+ * Where the API lives. `VITE_API_BASE_URL` usually points at
+ * http://localhost:3000, which only works on the machine running the server.
+ * A second device on the network opens the app at this machine's address, so
+ * there the app calls its own origin and the Vite dev server forwards `/api`
+ * to the backend (see vite.config.ts). An empty string means "same origin".
+ */
+export function resolveApiUrl(
+  configured: string | undefined,
+  pageHost: string | undefined,
+): string | undefined {
+  if (configured === undefined) return undefined;
+
+  const base = configured.replace(/\/$/, "");
+
+  try {
+    const { hostname } = new URL(base);
+    if (pageHost && LOCAL_HOSTS.includes(hostname) && !LOCAL_HOSTS.includes(pageHost)) {
+      return "";
+    }
+  } catch {
+    // Not an absolute URL (e.g. "" or "/"): use it as a relative base.
+  }
+
+  return base;
+}
+
+const API_URL = resolveApiUrl(
+  import.meta.env.VITE_API_BASE_URL,
+  typeof window === "undefined" ? undefined : window.location.hostname,
+);
+
+/** Base for match requests: the configured API, or this origin via the dev proxy. */
+const MATCH_API_URL = API_URL ?? "";
+
+// ---------- Online seat token ----------
+
+let playerToken: string | null = null;
+
+/** In an online match, every request carries the player's secret seat token. */
+export function setPlayerToken(token: string | null) {
+  playerToken = token;
+}
+
+function requestHeaders(json: boolean): Record<string, string> {
+  return {
+    ...(json ? { "Content-Type": "application/json" } : {}),
+    ...(playerToken ? { "X-Player-Token": playerToken } : {}),
+  };
+}
 
 export async function fetchCardCatalog(): Promise<CardDefinition[]> {
-  if (!API_URL) {
+  if (API_URL === undefined) {
     return CARD_CATALOG;
   }
 
@@ -30,10 +79,17 @@ export async function fetchCardCatalog(): Promise<CardDefinition[]> {
 
 export type PlayerId = "player1" | "player2";
 
+/** What a player calls themselves and their deck. Blank means the default. */
+export interface PlayerInfo {
+  name: string;
+  deckName: string;
+}
+
 export interface CreateMatchInput {
   player1Deck: string[];
   player2Deck: string[];
   mode?: "standard" | "sandbox";
+  players?: Partial<Record<PlayerId, Partial<PlayerInfo>>>;
 }
 
 export interface CreatedMatch {
@@ -48,11 +104,9 @@ export interface CreatedMatch {
 export async function createMatch(
   input: CreateMatchInput,
 ): Promise<CreatedMatch> {
-  const response = await fetch(`${API_URL}/api/matches`, {
+  const response = await fetch(`${MATCH_API_URL}/api/matches`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: requestHeaders(true),
     body: JSON.stringify(input),
   });
 
@@ -68,7 +122,9 @@ export async function createMatch(
 export async function fetchMatchState(
   matchId: string
 ): Promise<MatchStateResponse> {
-  const response = await fetch(`${API_URL}/api/matches/${matchId}/state`);
+  const response = await fetch(`${MATCH_API_URL}/api/matches/${matchId}/state`, {
+    headers: requestHeaders(false),
+  });
 
   if (!response.ok) {
     throw new Error(`Could not load match state (${response.status}).`);
@@ -82,12 +138,10 @@ export async function passTurn(
   player: PlayerId,
 ) {
   const response = await fetch(
-    `${API_URL}/api/matches/${matchId}/actions/pass`,
+    `${MATCH_API_URL}/api/matches/${matchId}/actions/pass`,
     {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: requestHeaders(true),
       body: JSON.stringify({ player }),
     },
   );
@@ -113,12 +167,10 @@ export async function playCard(
   input: PlayCardInput,
 ) {
   const response = await fetch(
-    `${API_URL}/api/matches/${matchId}/actions/play-card`,
+    `${MATCH_API_URL}/api/matches/${matchId}/actions/play-card`,
     {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: requestHeaders(true),
       body: JSON.stringify(input),
     },
   );
@@ -166,7 +218,15 @@ export interface MatchStateResponse {
   roundStartingPlayer: PlayerId;
   roundWins: Record<PlayerId, number>;
   winner: PlayerId | null;
+  /** In an online match the opponent's hand is empty: only its size is sent. */
   hands: Record<PlayerId, MatchCard[]>;
+  handCounts?: Record<PlayerId, number>;
+  /** True for a two-device match. */
+  online?: boolean;
+  /** The seat this state was prepared for (online), or null (local). */
+  viewer?: PlayerId | null;
+  /** Each player's name and deck name. */
+  players?: Record<PlayerId, PlayerInfo>;
   modules: GameState["modules"];
   pendingActions: GameState["pendingActions"];
   lastTurnEvents: GameState["lastTurnEvents"];
@@ -185,12 +245,10 @@ export async function submitDecision(
   input: SubmitDecisionInput,
 ) {
   const response = await fetch(
-    `${API_URL}/api/matches/${matchId}/actions/decision`,
+    `${MATCH_API_URL}/api/matches/${matchId}/actions/decision`,
     {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: requestHeaders(true),
       body: JSON.stringify(input),
     },
   );
@@ -202,4 +260,73 @@ export async function submitDecision(
   }
 
   return response.json();
+}
+
+// ---------- Online (two-device) matches ----------
+
+export interface OnlineSeat {
+  code: string;
+  player: PlayerId;
+  token: string;
+  matchId?: string;
+}
+
+export interface OnlineStatus {
+  code: string;
+  player: PlayerId;
+  status: "waiting" | "started";
+  matchId: string | null;
+}
+
+async function readError(response: Response, fallback: string): Promise<never> {
+  const error = await response.json().catch(() => null);
+  throw new Error(error?.error ?? `${fallback} (${response.status}).`);
+}
+
+/** Host a game. Returns the join code to share and this player's seat. */
+export async function createOnlineMatch(
+  deck: string[],
+  info: Partial<PlayerInfo> = {},
+): Promise<OnlineSeat> {
+  const response = await fetch(`${MATCH_API_URL}/api/online-matches`, {
+    method: "POST",
+    headers: requestHeaders(true),
+    body: JSON.stringify({ deck, ...info }),
+  });
+
+  if (!response.ok) return readError(response, "Could not host the game");
+
+  return response.json() as Promise<OnlineSeat>;
+}
+
+/** Join a hosted game by its code. The match starts straight away. */
+export async function joinOnlineMatch(
+  code: string,
+  deck: string[],
+  info: Partial<PlayerInfo> = {},
+): Promise<OnlineSeat> {
+  const response = await fetch(
+    `${MATCH_API_URL}/api/online-matches/${encodeURIComponent(code.trim())}/join`,
+    {
+      method: "POST",
+      headers: requestHeaders(true),
+      body: JSON.stringify({ deck, ...info }),
+    },
+  );
+
+  if (!response.ok) return readError(response, "Could not join the game");
+
+  return response.json() as Promise<OnlineSeat>;
+}
+
+/** Has an opponent joined yet? Needs this player's seat token. */
+export async function fetchOnlineMatch(code: string): Promise<OnlineStatus> {
+  const response = await fetch(
+    `${MATCH_API_URL}/api/online-matches/${encodeURIComponent(code)}`,
+    { headers: requestHeaders(false) },
+  );
+
+  if (!response.ok) return readError(response, "Could not load the game");
+
+  return response.json() as Promise<OnlineStatus>;
 }

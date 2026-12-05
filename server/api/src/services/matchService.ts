@@ -11,16 +11,82 @@ import { playMatchCard } from "@fourfold/game-engine/match";
 import { submitMatchDecision } from "@fourfold/game-engine/match";
 import type { EffectTargets } from "@fourfold/game-engine/types";
 
+/** What players call themselves and their decks. Shown to both players. */
+export interface PlayerInfo {
+    name: string;
+    deckName: string;
+}
+
+export interface PlayerInfoInput {
+    name?: string;
+    deckName?: string;
+}
+
+export const DEFAULT_PLAYER_NAMES: Record<PlayerId, string> = {
+    player1: "Player One",
+    player2: "Player Two",
+};
+
+function playerInfo(player: PlayerId, input: PlayerInfoInput | undefined): PlayerInfo {
+    return {
+        name: input?.name?.trim() || DEFAULT_PLAYER_NAMES[player],
+        deckName: input?.deckName?.trim() ?? "",
+    };
+}
+
 interface CreateMatchInput {
     player1Deck: string[];
     player2Deck: string[];
     mode: "standard" | "sandbox";
+    players?: Partial<Record<PlayerId, PlayerInfoInput>>;
+    /** Online matches only: the secret token of each player's seat. */
+    seats?: Record<PlayerId, string>;
 }
 
 interface StoredMatch {
     id: string;
     state: MatchState;
     createdAt: Date;
+    players: Record<PlayerId, PlayerInfo>;
+    /**
+     * Set for online (two-device) matches. Each request must then carry a
+     * seat token, which decides the acting player and which hand is shown.
+     * Local (same-device) matches have no seats and show both hands.
+     */
+    seats?: Record<PlayerId, string>;
+}
+
+export class SeatError extends Error {
+    constructor(
+        message: string,
+        readonly statusCode: 401 | 403,
+    ) {
+        super(message);
+    }
+}
+
+/**
+ * Which player is making this request. Local matches trust the body's
+ * `player`. Online matches require a seat token; the token decides the player,
+ * and a body `player` that disagrees with it is refused.
+ */
+export function resolveSeat(
+    match: StoredMatch,
+    token: string | undefined,
+    claimed?: PlayerId,
+): PlayerId | null {
+    if (!match.seats) return claimed ?? null;
+
+    if (!token) throw new SeatError("This is an online match: a player token is required.", 401);
+
+    const seat = (Object.keys(match.seats) as PlayerId[]).find(
+        (player) => match.seats![player] === token,
+    );
+
+    if (!seat) throw new SeatError("Invalid player token for this match.", 403);
+    if (claimed && claimed !== seat) throw new SeatError(`You are ${seat}, not ${claimed}.`, 403);
+
+    return seat;
 }
 
 const matches = new Map<string, StoredMatch>();
@@ -44,6 +110,11 @@ export function createMatchService(input: CreateMatchInput) {
         id: matchId,
         state,
         createdAt: new Date(),
+        players: {
+            player1: playerInfo("player1", input.players?.player1),
+            player2: playerInfo("player2", input.players?.player2),
+        },
+        ...(input.seats ? { seats: { ...input.seats } } : {}),
     };
 
     matches.set(matchId, storedMatch);
@@ -55,20 +126,36 @@ export function getMatchService(matchId: string) {
     return matches.get(matchId) ?? null;
 }
 
-export function getMatchStateService(matchId: string) {
+/**
+ * The match as one client may see it. `viewer` is the seat asking (online
+ * matches) or null (local matches, where both players share the screen and
+ * both hands are shown). An online viewer never receives the opponent's hand
+ * or the cards in the opponent's deck-reorder decision.
+ */
+export function getMatchStateService(matchId: string, viewer: PlayerId | null = null) {
     const match = matches.get(matchId);
-    
 
     if (!match) {
         return null;
     }
+
+    const canSee = (player: PlayerId) => !match.seats || viewer === player;
 
     // A card effect can pause the game until a player answers (for example
     // rearranging the top of their deck). The client needs to know, and needs
     // the card ids so it can show the cards in the right order.
     const decision = match.state.game.pendingDecision;
     const pendingDecision = decision
-        ? {
+        ? !canSee(decision.player)
+            ? {
+                type: decision.type,
+                id: decision.id,
+                player: decision.player,
+                sourceCardId: decision.sourceCardId,
+                cardInstanceIds: [],
+                cards: [],
+            }
+            : {
             ...decision,
             cards: decision.cardInstanceIds.map((id) => ({
                 id,
@@ -109,9 +196,16 @@ export function getMatchStateService(matchId: string) {
         startingPlayer: match.state.startingPlayer,
         roundStartingPlayer: match.state.roundStartingPlayer,
         roundWins: match.state.roundWins,
+        online: !!match.seats,
+        viewer,
+        players: match.players,
         hands: {
-            player1: match.state.players.player1.hand,
-            player2: match.state.players.player2.hand,
+            player1: canSee("player1") ? match.state.players.player1.hand : [],
+            player2: canSee("player2") ? match.state.players.player2.hand : [],
+        },
+        handCounts: {
+            player1: match.state.players.player1.hand.length,
+            player2: match.state.players.player2.hand.length,
         },
         winner: match.state.winner,
         modules: match.state.game.modules.map((module) => ({

@@ -2,8 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Check, Plus, RotateCcw, Sparkles } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/cards/Card";
-import { STARTER_DECKS } from "@fourfold/game-engine/starterDecks";
 import { DECK_SIZE, ELEMENT_LABELS } from "../data/cards";
+import { DeckChoice, STARTER_OPTIONS } from "../components/deck/DeckChoice";
+import { NameField } from "../components/ui/NameField";
+import { DECK_NAME_MAX, deckName, playerLabel } from "../lib/decks";
 import { fetchCardCatalog } from "../services/api";
 import { useGameStore } from "../stores/gameStore";
 
@@ -13,11 +15,16 @@ interface DeckBuilderProps {
 }
 
 export function DeckBuilder({ onBack, onStart }: DeckBuilderProps) {
-  const deckIds = useGameStore((state) => state.deckIds);
+  const deckPlayer = useGameStore((state) => state.deckPlayer);
+  const setDeckPlayer = useGameStore((state) => state.setDeckPlayer);
+  const deckIds = useGameStore((state) => state.decks[state.deckPlayer]);
   const addDeckCard = useGameStore((state) => state.addDeckCard);
   const removeDeckCard = useGameStore((state) => state.removeDeckCard);
   const loadDeck = useGameStore((state) => state.loadDeck);
   const clearDeck = useGameStore((state) => state.clearDeck);
+  const playerNames = useGameStore((state) => state.playerNames);
+  const customName = useGameStore((state) => state.deckNames[state.deckPlayer]);
+  const setDeckName = useGameStore((state) => state.setDeckName);
   const deckReady = deckIds.length === DECK_SIZE;
   const query = useQuery({ queryKey: ["cards"], queryFn: fetchCardCatalog });
   const cards = query.data ?? [];
@@ -43,31 +50,32 @@ export function DeckBuilder({ onBack, onStart }: DeckBuilderProps) {
           <div className="page-heading">
             <p className="eyebrow"><Sparkles size={14} /> PREPARE FOR THE CONFLICT</p>
             <h1>Deck <em>forge</em></h1>
-            <p>Start from a prebuilt deck or forge your own: exactly {DECK_SIZE} cards, at most 2 copies of each. Each player takes a copy of this deck into the local match.</p>
+            <p>Start from a prebuilt deck or forge your own: exactly {DECK_SIZE} cards, at most 2 copies of each. Each player has their own deck; online, you can bring either one.</p>
+          </div>
+
+          <div className="deck-tabs" role="tablist" aria-label="Whose deck to edit">
+            {(["player1", "player2"] as const).map((player) => (
+              <button
+                type="button"
+                role="tab"
+                key={player}
+                aria-selected={deckPlayer === player}
+                className={`deck-tab ${player}${deckPlayer === player ? " is-active" : ""}`}
+                onClick={() => setDeckPlayer(player)}
+              >
+                <span className={`player-dot ${player}`} /> {playerLabel(player, playerNames[player])}'s deck
+              </button>
+            ))}
           </div>
 
           <section className="starter-decks" aria-label="Prebuilt decks">
             <p className="eyebrow">PREBUILT DECKS</p>
-            <div className="starter-deck-list">
-              {STARTER_DECKS.map((deck) => {
-                const inUse =
-                  deckIds.length === deck.cards.length &&
-                  [...deckIds].sort().join() === [...deck.cards].sort().join();
-
-                return (
-                  <button
-                    type="button"
-                    key={deck.id}
-                    className={`starter-deck element-${deck.element}${inUse ? " is-active" : ""}`}
-                    onClick={() => loadDeck(deck.cards)}
-                    aria-pressed={inUse}
-                  >
-                    <strong>{deck.name}</strong>
-                    <small>{ELEMENT_LABELS[deck.element]} · {deck.cards.length} cards</small>
-                  </button>
-                );
-              })}
-            </div>
+            <DeckChoice
+              label="Prebuilt decks"
+              options={STARTER_OPTIONS}
+              selected={deckIds}
+              onSelect={(option) => loadDeck(option.cards)}
+            />
           </section>
           {query.isLoading && <p className="query-message">Gathering the card catalog…</p>}
           {query.isError && <p className="query-error" role="alert">{query.error.message}</p>}
@@ -111,7 +119,14 @@ export function DeckBuilder({ onBack, onStart }: DeckBuilderProps) {
 
         <aside className="deck-sidebar">
           <div className="deck-summary">
-            <p className="eyebrow">YOUR DECK</p>
+            <p className="eyebrow">{playerLabel(deckPlayer, playerNames[deckPlayer]).toUpperCase()}'S DECK</p>
+            <NameField
+              label="Deck name"
+              value={customName}
+              placeholder={deckName(deckIds)}
+              maxLength={DECK_NAME_MAX}
+              onChange={(name) => setDeckName(name)}
+            />
             <div className="deck-count">
               {deckIds.length}<span> / {DECK_SIZE} CARDS</span>
             </div>
@@ -140,7 +155,7 @@ export function DeckBuilder({ onBack, onStart }: DeckBuilderProps) {
               </p>
             )}
             <Button className="launch-button" onClick={onStart} disabled={!deckReady}>
-              Begin local match <span>→</span>
+              Continue to local match <span>→</span>
             </Button>
             <button className="reset-deck" onClick={clearDeck} disabled={deckIds.length === 0}>
               <RotateCcw size={13} /> Clear deck

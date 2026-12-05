@@ -58,6 +58,31 @@ describe("match state sent to the client", () => {
     expect(deck.slice(0, 2).map((card) => card.id)).toEqual(reversed.slice(1));
   });
 
+  it("in an online match, shows the deck-reorder cards only to the deciding player", () => {
+    const { id } = createMatchService({
+      player1Deck: DECK,
+      player2Deck: DECK,
+      mode: "standard",
+      seats: { player1: "token-1", player2: "token-2" },
+    });
+    const match = getMatchService(id)!;
+    const active = match.state.game.activePlayer;
+    const other = active === "player1" ? "player2" : "player1";
+    match.state.players[active].hand.push({ id: "many-eyed-1", cardId: "FAL-W02", owner: active });
+
+    playCardService(id, active, active === "player1" ? 0 : 3, "many-eyed-1");
+    passMatchService(id, other);
+    passMatchService(id, active);
+
+    const decider = getMatchStateService(id, active)!;
+    expect(decider.pendingDecision!.cards).toHaveLength(3);
+
+    const opponent = getMatchStateService(id, other)!;
+    expect(opponent.pendingDecision!.player).toBe(active);
+    expect(opponent.pendingDecision!.cards).toEqual([]);
+    expect(opponent.pendingDecision!.cardInstanceIds).toEqual([]);
+  });
+
   it("rejects an invalid deck order", () => {
     const { id, match, active } = startMatch();
     const other = active === "player1" ? "player2" : "player1";

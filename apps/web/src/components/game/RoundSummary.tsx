@@ -4,7 +4,7 @@ import type { CompletedRoundView } from "../../services/api";
 import { laneNames } from "../battlefield/Battlefield";
 import { Button } from "../ui/button";
 
-const playerName = (player: PlayerId) => (player === "player1" ? "Player One" : "Player Two");
+const DEFAULT_NAMES: Record<PlayerId, string> = { player1: "Player One", player2: "Player Two" };
 
 interface RoundSummaryProps {
   round: CompletedRoundView;
@@ -13,10 +13,13 @@ interface RoundSummaryProps {
   matchOver?: boolean;
   /** When given, the summary is shown as a pop-up the player closes to continue. */
   onContinue?: () => void;
+  /** Display names. Defaults to Player One / Player Two. */
+  names?: Record<PlayerId, string>;
 }
 
 /** Explains how a finished round was decided, lane by lane, before the board resets. */
-export function RoundSummary({ round, roundWins, matchOver = false, onContinue }: RoundSummaryProps) {
+export function RoundSummary({ round, roundWins, matchOver = false, onContinue, names = DEFAULT_NAMES }: RoundSummaryProps) {
+  const playerName = (player: PlayerId) => names[player];
   const body = (
     <section className="round-summary" role={onContinue ? "dialog" : undefined} aria-modal={onContinue ? true : undefined} aria-label={`Round ${round.round} result`}>
       <p className="eyebrow"><Trophy size={14} /> ROUND {round.round} COMPLETE</p>
@@ -48,11 +51,11 @@ export function RoundSummary({ round, roundWins, matchOver = false, onContinue }
               <div className="summary-lane-scores">
                 <div className={lane.winner === "player2" ? "is-winner" : ""}>
                   <b>{lane.scores.player2}</b>
-                  <small>Player Two · {describe(theirs)}</small>
+                  <small>{names.player2} · {describe(theirs)}</small>
                 </div>
                 <div className={lane.winner === "player1" ? "is-winner" : ""}>
                   <b>{lane.scores.player1}</b>
-                  <small>Player One · {describe(mine)}</small>
+                  <small>{names.player1} · {describe(mine)}</small>
                 </div>
               </div>
             </div>
@@ -70,7 +73,7 @@ export function RoundSummary({ round, roundWins, matchOver = false, onContinue }
       )}
 
       <p className="round-summary-score">
-        Match score: Player One {roundWins.player1} – {roundWins.player2} Player Two (first to 2)
+        Match score: {names.player1} {roundWins.player1} – {roundWins.player2} {names.player2} (first to 2)
       </p>
 
       {onContinue && (

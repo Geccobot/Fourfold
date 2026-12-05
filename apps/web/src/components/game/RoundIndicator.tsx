@@ -3,16 +3,18 @@ import type { MatchStateResponse } from "../../services/api";
 
 interface RoundIndicatorProps {
   game: MatchStateResponse;
+  /** Display names. Defaults to Player One / Player Two. */
+  names?: Record<"player1" | "player2", string>;
 }
 
-export function RoundIndicator({ game }: RoundIndicatorProps) {
+export function RoundIndicator({ game, names = { player1: "Player One", player2: "Player Two" } }: RoundIndicatorProps) {
   const { round, roundWins, status, winner } = game;
 
   const leadingPlayer =
     roundWins.player1 > roundWins.player2
-      ? "Player One"
+      ? names.player1
       : roundWins.player2 > roundWins.player1
-        ? "Player Two"
+        ? names.player2
         : null;
 
   return (
@@ -22,7 +24,7 @@ export function RoundIndicator({ game }: RoundIndicatorProps) {
         <span>
           {status === "finished"
             ? winner
-              ? `${winner === "player1" ? "Player One" : "Player Two"} wins the match`
+              ? `${names[winner]} wins the match`
               : "Match drawn"
             : "First to 2 round wins"}
         </span>
@@ -30,14 +32,14 @@ export function RoundIndicator({ game }: RoundIndicatorProps) {
 
       <div className="round-scores">
         <div>
-          <span>PLAYER ONE</span>
+          <span>{names.player1.toUpperCase()}</span>
           <strong>{roundWins.player1}</strong>
         </div>
 
         <span className="round-versus">VS</span>
 
         <div>
-          <span>PLAYER TWO</span>
+          <span>{names.player2.toUpperCase()}</span>
           <strong>{roundWins.player2}</strong>
         </div>
       </div>
