@@ -30,7 +30,13 @@ export function TurnIndicator({ game, onPass, passDisabled = false }: TurnIndica
         </span>
         <div>
           <p className="eyebrow">{phaseNames[game.phase]} · Turn {game.turn}</p>
-          <strong>{actor ? `${actorName}, your move` : "Resolving the turn"}</strong>
+          <strong>
+            {actor
+              ? `${actorName}, your move`
+              : game.pendingDecision
+                ? `${getPlayerLabel(game.pendingDecision.player)}, choose your deck order`
+                : "Resolving the turn"}
+          </strong>
         </div>
       </div>
       <div className="turn-context">

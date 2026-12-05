@@ -8,6 +8,7 @@ import type { MatchState } from "@fourfold/game-engine/match";
 import type { PlayerId } from "@fourfold/game-engine/types";
 import { passMatchAction } from "@fourfold/game-engine/match";
 import { playMatchCard } from "@fourfold/game-engine/match";
+import { submitMatchDecision } from "@fourfold/game-engine/match";
 import type { EffectTargets } from "@fourfold/game-engine/types";
 
 interface CreateMatchInput {
@@ -62,13 +63,47 @@ export function getMatchStateService(matchId: string) {
         return null;
     }
 
+    // A card effect can pause the game until a player answers (for example
+    // rearranging the top of their deck). The client needs to know, and needs
+    // the card ids so it can show the cards in the right order.
+    const decision = match.state.game.pendingDecision;
+    const pendingDecision = decision
+        ? {
+            ...decision,
+            cards: decision.cardInstanceIds.map((id) => ({
+                id,
+                cardId:
+                    match.state.players[decision.player].deck.find(
+                        (card) => card.id === id,
+                    )?.cardId ?? "",
+            })),
+        }
+        : undefined;
+
     return {
+        pendingDecision,
+        // Finished rounds, so the client can explain why a round was won.
+        completedRounds: match.state.completedRounds.map((round) => ({
+            round: round.round,
+            startingPlayer: round.startingPlayer,
+            winner: round.result.winner,
+            lanes: round.result.lanes,
+            lanesWon: round.result.lanesWon,
+            modules: round.finalGame.modules,
+            events: round.finalGame.lastTurnEvents,
+        })),
         matchId: match.id,
         status: match.state.status,
         round: match.state.game.round,
         turn: match.state.game.turn,
         phase: match.state.game.phase,
-        pendingActions: match.state.game.pendingActions,
+        // Face-down plays must not reveal which card was played or its targets.
+        pendingActions: match.state.game.pendingActions.map((action) => ({
+            player: action.player,
+            phase: action.phase,
+            type: action.type,
+            moduleId: action.moduleId,
+        })),
         lastTurnEvents: match.state.game.lastTurnEvents,
         activePlayer: match.state.game.activePlayer,
         startingPlayer: match.state.startingPlayer,
@@ -101,7 +136,16 @@ export function getMatchStateService(matchId: string) {
             ),
         })),
         createdAt: match.createdAt,
-        pendingSpells: match.state.game.pendingSpells ?? [],
+        pendingSpells: (match.state.game.pendingSpells ?? []).map((spell) =>
+            spell.revealed
+                ? spell
+                : {
+                    id: spell.id,
+                    owner: spell.owner,
+                    moduleId: spell.moduleId,
+                    revealed: false,
+                },
+        ),
     };
 }
 
@@ -149,6 +193,28 @@ export function playCardService(
         moduleId,
         instanceId,
         targets,
+    );
+
+    return match;
+}
+
+export function submitDecisionService(
+    matchId: string,
+    player: PlayerId,
+    decisionId: string,
+    order: string[],
+) {
+    const match = matches.get(matchId);
+
+    if (!match) {
+        throw new Error("Match not found.");
+    }
+
+    match.state = submitMatchDecision(
+        match.state,
+        player,
+        decisionId,
+        order,
     );
 
     return match;

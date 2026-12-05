@@ -1,6 +1,12 @@
 import { CARD_CATALOG } from "../data/cards";
 import type { CardDefinition } from "@fourfold/game-engine/types";
-import type { EffectTargets, GameState } from "@fourfold/game-engine/types";
+import type {
+  EffectTargets,
+  GameState,
+  LaneResult,
+  PendingDecision,
+  ResolutionEvent,
+} from "@fourfold/game-engine/types";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -131,7 +137,25 @@ export interface MatchCard {
   owner: PlayerId;
 }
 
+/** A paused effect waiting for a player's answer (e.g. rearranging the top of the deck). */
+export type PendingDecisionView = PendingDecision & {
+  cards: { id: string; cardId: string }[];
+};
+
+/** A finished round, kept so the client can explain how it was decided. */
+export interface CompletedRoundView {
+  round: number;
+  startingPlayer: PlayerId;
+  winner: PlayerId | null;
+  lanes: LaneResult[];
+  lanesWon: Record<PlayerId, number>;
+  modules: GameState["modules"];
+  events: ResolutionEvent[];
+}
+
 export interface MatchStateResponse {
+  pendingDecision?: PendingDecisionView;
+  completedRounds: CompletedRoundView[];
   matchId: string;
   status: string;
   round: number;
@@ -148,4 +172,34 @@ export interface MatchStateResponse {
   lastTurnEvents: GameState["lastTurnEvents"];
   createdAt: string;
   pendingSpells: NonNullable<GameState["pendingSpells"]>;
+}
+
+export interface SubmitDecisionInput {
+  player: PlayerId;
+  decisionId: string;
+  order: string[];
+}
+
+export async function submitDecision(
+  matchId: string,
+  input: SubmitDecisionInput,
+) {
+  const response = await fetch(
+    `${API_URL}/api/matches/${matchId}/actions/decision`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+
+    throw new Error(error?.error ?? `Could not submit decision (${response.status}).`);
+  }
+
+  return response.json();
 }

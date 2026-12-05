@@ -7,6 +7,8 @@ import { useGameStore } from "../stores/gameStore";
 import { getCurrentActor } from "@fourfold/game-engine";
 import { getCandidates } from "../lib/targeting";
 import { RoundIndicator } from "../components/game/RoundIndicator";
+import { RoundSummary } from "../components/game/RoundSummary";
+import { DecisionPanel } from "../components/game/DecisionPanel";
 
 interface GameScreenProps {
   onBack: () => void;
@@ -20,6 +22,11 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
   const message = useGameStore((state) => state.message);
   const selectCard = useGameStore((state) => state.selectCard);
   const playSelectedCard = useGameStore((state) => state.playSelectedCard);
+  const roundSummary = useGameStore((state) => state.roundSummary);
+  const dismissRoundSummary = useGameStore((state) => state.dismissRoundSummary);
+  const submitDeckOrder = useGameStore((state) => state.submitDeckOrder);
+  const cardCatalog = useGameStore((state) => state.cardCatalog);
+  const loading = useGameStore((state) => state.loading);
   const pendingPlay = useGameStore((state) => state.pendingPlay);
   const chooseTarget = useGameStore((state) => state.chooseTarget);
   const skipTarget = useGameStore((state) => state.skipTarget);
@@ -42,6 +49,14 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
           <p>
             Final score: {game.roundWins.player1} – {game.roundWins.player2}
           </p>
+
+          {game.completedRounds.length > 0 && (
+            <RoundSummary
+              round={game.completedRounds[game.completedRounds.length - 1]}
+              roundWins={game.roundWins}
+              matchOver
+            />
+          )}
   
           <Button onClick={startGame}>
             <RotateCcw size={16} /> Play Again
@@ -114,6 +129,16 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
     ))}
   </div>
 )}
+      {game.pendingDecision && (
+        <DecisionPanel
+          key={game.pendingDecision.id}
+          decision={game.pendingDecision}
+          catalog={cardCatalog}
+          busy={loading}
+          onSubmit={submitDeckOrder}
+        />
+      )}
+
       {pendingPlay && targetSlot && (
         <section className="targeting-banner" role="status" aria-live="polite">
           <div>
@@ -148,6 +173,14 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
         selectedCardId={selectedCardId}
         onSelect={selectCard}
       />
+
+      {roundSummary && (
+        <RoundSummary
+          round={roundSummary}
+          roundWins={game.roundWins}
+          onContinue={dismissRoundSummary}
+        />
+      )}
 
       <div className={`game-message${message ? " has-message" : ""}`} aria-live="polite">
         {message ?? <><span className="message-dot" /> Select a card, then choose one of your modules to commit it face down.</>}

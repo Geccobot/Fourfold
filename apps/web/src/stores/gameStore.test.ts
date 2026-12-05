@@ -12,6 +12,7 @@ vi.mock("../services/api", async (importOriginal) => ({
   fetchMatchState: vi.fn(),
   playCard: vi.fn(),
   passTurn: vi.fn(),
+  submitDecision: vi.fn(),
 }));
 
 function makeModules(enemyCreatureOnBoard: boolean) {
@@ -47,6 +48,7 @@ function makeState(cardId: string, enemyCreatureOnBoard: boolean): MatchStateRes
     lastTurnEvents: [],
     createdAt: "",
     pendingSpells: [],
+    completedRounds: [],
   } as unknown as MatchStateResponse;
 }
 
@@ -133,6 +135,81 @@ describe("match store", () => {
       moduleId: 0,
       instanceId: "p1-card-1",
     });
+  });
+});
+
+describe("round results and deck decisions", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+    useGameStore.setState(useGameStore.getInitialState(), true);
+  });
+
+  it("shows a round summary when the server reports a newly finished round", async () => {
+    await startMatchWith("stone-warden", false);
+
+    vi.mocked(api.fetchMatchState).mockResolvedValue({
+      ...makeState("stone-warden", false),
+      round: 2,
+      completedRounds: [
+        {
+          round: 1,
+          startingPlayer: "player1",
+          winner: "player1",
+          lanes: [],
+          lanesWon: { player1: 2, player2: 1 },
+          modules: [],
+          events: [],
+        },
+      ],
+    });
+
+    useGameStore.getState().selectCard("p1-card-1");
+    await useGameStore.getState().playSelectedCard(0);
+
+    expect(useGameStore.getState().roundSummary).toMatchObject({ round: 1, winner: "player1" });
+
+    useGameStore.getState().dismissRoundSummary();
+    expect(useGameStore.getState().roundSummary).toBeNull();
+  });
+
+  it("does not show a summary again for a round the player already saw", async () => {
+    await startMatchWith("stone-warden", false);
+    useGameStore.getState().selectCard("p1-card-1");
+    await useGameStore.getState().playSelectedCard(0);
+
+    expect(useGameStore.getState().roundSummary).toBeNull();
+  });
+
+  it("sends the chosen deck order when a card pauses the game", async () => {
+    await startMatchWith("stone-warden", false);
+
+    useGameStore.setState({
+      game: {
+        ...makeState("stone-warden", false),
+        pendingDecision: {
+          type: "reorder-deck",
+          id: "d1",
+          player: "player1",
+          sourceCardId: "x",
+          cardInstanceIds: ["a", "b"],
+          cards: [
+            { id: "a", cardId: "ember-knight" },
+            { id: "b", cardId: "stone-warden" },
+          ],
+        },
+      },
+    });
+    vi.mocked(api.submitDecision).mockResolvedValue({});
+
+    await useGameStore.getState().submitDeckOrder(["b", "a"]);
+
+    expect(api.submitDecision).toHaveBeenCalledWith("m1", {
+      player: "player1",
+      decisionId: "d1",
+      order: ["b", "a"],
+    });
+    expect(useGameStore.getState().game?.pendingDecision).toBeUndefined();
   });
 });
 
