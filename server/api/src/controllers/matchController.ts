@@ -8,6 +8,8 @@ import {
 import { passMatchService } from "../services/matchService.js";
 import { playCardSchema } from "../schemas/matchSchema.js";
 import { playCardService } from "../services/matchService.js";
+import { submitDecisionSchema } from "../schemas/matchSchema.js";
+import { submitDecisionService } from "../services/matchService.js";
 
 export async function createMatchController(
     request: FastifyRequest,
@@ -162,3 +164,45 @@ export async function playCardController(
       });
     }
   }
+
+export async function submitDecisionController(
+    request: FastifyRequest<{
+        Params: { matchId: string };
+    }>,
+    reply: FastifyReply,
+) {
+    const { matchId } = request.params;
+
+    const parsed = submitDecisionSchema.safeParse(request.body);
+
+    if (!parsed.success) {
+        return reply.status(400).send({
+            error: "Invalid decision request",
+            details: parsed.error.issues,
+        });
+    }
+
+    const { player, decisionId, order } = parsed.data;
+
+    try {
+        const match = submitDecisionService(matchId, player, decisionId, order);
+
+        return reply.send({
+            matchId: match.id,
+            status: match.state.status,
+            round: match.state.game.round,
+            activePlayer: match.state.game.activePlayer,
+            roundWins: match.state.roundWins,
+            winner: match.state.winner,
+        });
+    } catch (error) {
+        const message =
+            error instanceof Error ? error.message : "Decision failed";
+
+        const statusCode = message === "Match not found." ? 404 : 400;
+
+        return reply.status(statusCode).send({
+            error: message,
+        });
+    }
+}

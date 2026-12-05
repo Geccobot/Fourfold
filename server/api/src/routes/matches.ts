@@ -5,6 +5,7 @@ import {
   passActionController,
   playCardController,
   getMatchStateController,
+  submitDecisionController,
 } from "../controllers/matchController.js";
 
 export async function matchRoutes(app: FastifyInstance) {
@@ -12,5 +13,6 @@ export async function matchRoutes(app: FastifyInstance) {
   app.get("/matches/:matchId", getMatchController);
   app.post("/matches/:matchId/actions/pass", passActionController);
   app.post("/matches/:matchId/actions/play-card", playCardController);
+  app.post("/matches/:matchId/actions/decision", submitDecisionController);
   app.get("/matches/:matchId/state", getMatchStateController);
 }

@@ -5,7 +5,7 @@ import type { GameState, PlayerId } from "@fourfold/game-engine/types";
 import type { TargetKind, TargetValue } from "../../lib/targeting";
 import { HiddenCard } from "../cards/Card";
 
-const laneNames = ["The Cinder March", "Moonwater Basin", "Skyroot Pass"];
+export const laneNames = ["The Cinder March", "Moonwater Basin", "Skyroot Pass"];
 
 /** What the player is currently being asked to pick on the board. */
 export interface TargetingView {

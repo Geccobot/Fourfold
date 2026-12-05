@@ -7,6 +7,8 @@ import {
   fetchCardCatalog,
   passTurn,
   playCard,
+  submitDecision,
+  type CompletedRoundView,
   type MatchStateResponse,
   type PlayerId,
 } from "../services/api";
@@ -79,6 +81,8 @@ interface GameStore {
   deckIds: string[];
   selectedCardId: string | null;
   pendingPlay: PendingPlay | null;
+  /** Set when a round has just finished, so the player can see why it was won. */
+  roundSummary: CompletedRoundView | null;
   message: string | null;
   loading: boolean;
 
@@ -92,6 +96,8 @@ interface GameStore {
   chooseTarget: (value: TargetValue) => Promise<void>;
   skipTarget: () => Promise<void>;
   cancelTargeting: () => void;
+  submitDeckOrder: (order: string[]) => Promise<void>;
+  dismissRoundSummary: () => void;
   pass: () => Promise<void>;
   clearMessage: () => void;
 }
@@ -99,6 +105,26 @@ interface GameStore {
 export const useGameStore = create<GameStore>()(
   persist(
     (set, get) => {
+      /** Store a fresh server state, and flag a round summary if a round just ended. */
+      function applyServerState(updatedState: MatchStateResponse) {
+        const previousRounds = get().game?.completedRounds?.length ?? 0;
+        const rounds = updatedState.completedRounds ?? [];
+        const cardCatalog = get().cardCatalog;
+
+        set({
+          game: updatedState,
+          hands: {
+            player1: convertHand(updatedState.hands.player1, cardCatalog),
+            player2: convertHand(updatedState.hands.player2, cardCatalog),
+          },
+          roundSummary:
+            rounds.length > previousRounds
+              ? rounds[rounds.length - 1]
+              : get().roundSummary,
+          selectedCardId: null,
+        });
+      }
+
       /** Send the card (and any chosen targets) to the server, then refresh the board. */
       async function commitPlay(
         moduleId: number,
@@ -122,19 +148,8 @@ export const useGameStore = create<GameStore>()(
             ...(Object.keys(targets).length > 0 ? { targets } : {}),
           });
 
-          const updatedState = await fetchMatchState(matchId);
-          const cardCatalog = get().cardCatalog;
-
-          set({
-            game: updatedState,
-            hands: {
-              player1: convertHand(updatedState.hands.player1, cardCatalog),
-              player2: convertHand(updatedState.hands.player2, cardCatalog),
-            },
-            selectedCardId: null,
-            loading: false,
-            message: successMessage,
-          });
+          applyServerState(await fetchMatchState(matchId));
+          set({ loading: false, message: successMessage });
         } catch (error) {
           set({
             loading: false,
@@ -184,6 +199,7 @@ export const useGameStore = create<GameStore>()(
       deckIds: DEFAULT_DECK,
       selectedCardId: null,
       pendingPlay: null,
+      roundSummary: null,
       message: null,
       loading: false,
 
@@ -248,6 +264,7 @@ export const useGameStore = create<GameStore>()(
             },
             selectedCardId: null,
             pendingPlay: null,
+            roundSummary: null,
             message: null,
             screen: "game",
             loading: false,
@@ -375,6 +392,36 @@ export const useGameStore = create<GameStore>()(
 
       cancelTargeting: () => set({ pendingPlay: null, message: null }),
 
+      submitDeckOrder: async (order) => {
+        const { matchId, game, loading } = get();
+        const decision = game?.pendingDecision;
+
+        if (!matchId || !decision || loading) return;
+
+        set({ loading: true, message: null });
+
+        try {
+          await submitDecision(matchId, {
+            player: decision.player,
+            decisionId: decision.id,
+            order,
+          });
+
+          applyServerState(await fetchMatchState(matchId));
+          set({ loading: false, message: "Deck rearranged." });
+        } catch (error) {
+          set({
+            loading: false,
+            message:
+              error instanceof Error
+                ? error.message
+                : "Failed to submit the deck order.",
+          });
+        }
+      },
+
+      dismissRoundSummary: () => set({ roundSummary: null }),
+
       pass: async () => {
         const { matchId, game } = get();
 
@@ -387,22 +434,8 @@ export const useGameStore = create<GameStore>()(
         try {
           await passTurn(matchId, player);
 
-          const updatedState = await fetchMatchState(matchId);
-          const cardCatalog = get().cardCatalog;
-
+          applyServerState(await fetchMatchState(matchId));
           set({
-            game: updatedState,
-            hands: {
-              player1: convertHand(
-                updatedState.hands.player1,
-                cardCatalog,
-              ),
-              player2: convertHand(
-                updatedState.hands.player2,
-                cardCatalog,
-              ),
-            },
-            selectedCardId: null,
             loading: false,
             message: `${player === "player1" ? "Player 1" : "Player 2"} passed.`,
           });
