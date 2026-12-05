@@ -41,7 +41,7 @@ export const TURNS_PER_ROUND = 3;
 export const WINS_TO_FINISH = 2;
 
 export type MatchStatus = "playing" | "finished";
-export type MatchEndReason = "round-victory" | "resource-exhaustion" | "mutual-exhaustion";
+export type MatchEndReason = "round-victory" | "resource-exhaustion" | "mutual-exhaustion" | "forfeit";
 
 export interface CompletedRound {
   round: number;
@@ -636,4 +636,16 @@ export function submitMatchDecision(match: MatchState, player: PlayerId, decisio
   if (finishTurn || result.pendingDecision) return completeAction(match,result);
   const {resolutionResources,...game} = result;
   return {...match,game:{...game,resolvedCards:[],resourceEffects:[]},players:processResolvedCards(resolutionResources ?? match.players,game)};
+}
+
+/** A player leaves a match in progress: the other player wins. */
+export function forfeitMatch(match: MatchState, player: PlayerId): MatchState {
+  if (match.status === "finished") return match;
+
+  return {
+    ...match,
+    status: "finished",
+    winner: otherPlayer(player),
+    endReason: "forfeit",
+  };
 }

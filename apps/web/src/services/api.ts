@@ -227,6 +227,10 @@ export interface MatchStateResponse {
   viewer?: PlayerId | null;
   /** Each player's name and deck name. */
   players?: Record<PlayerId, PlayerInfo>;
+  /** Why the match ended, once it has ("forfeit" when a player left). */
+  endReason?: "round-victory" | "resource-exhaustion" | "mutual-exhaustion" | "forfeit" | null;
+  /** Online only: whether each player is still connected, or chose to leave. */
+  presence?: Record<PlayerId, { connected: boolean; left: boolean }> | null;
   modules: GameState["modules"];
   pendingActions: GameState["pendingActions"];
   lastTurnEvents: GameState["lastTurnEvents"];
@@ -329,4 +333,24 @@ export async function fetchOnlineMatch(code: string): Promise<OnlineStatus> {
   if (!response.ok) return readError(response, "Could not load the game");
 
   return response.json() as Promise<OnlineStatus>;
+}
+
+/** Leave an online match. A match still in progress is forfeited to the opponent. */
+export async function leaveMatch(matchId: string): Promise<void> {
+  const response = await fetch(`${MATCH_API_URL}/api/matches/${matchId}/leave`, {
+    method: "POST",
+    headers: requestHeaders(false),
+  });
+
+  if (!response.ok) return readError(response, "Could not leave the match");
+}
+
+/** The host cancels a game nobody has joined yet. */
+export async function cancelOnlineMatch(code: string): Promise<void> {
+  const response = await fetch(
+    `${MATCH_API_URL}/api/online-matches/${encodeURIComponent(code)}/cancel`,
+    { method: "POST", headers: requestHeaders(false) },
+  );
+
+  if (!response.ok) return readError(response, "Could not cancel the game");
 }

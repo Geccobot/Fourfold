@@ -46,8 +46,9 @@ Two-player elemental card game. TypeScript monorepo: React frontend, pure-TS rul
 
 ## Known issues / open decisions
 
-- **`reveal-creature` can never succeed**: the engine reveals every creature at the start of turn resolution, before effects run, so "reveal an enemy creature" (e.g. Drowned Oracle) always finds it already revealed. This needs a rules decision: reveal immediately when played, or redesign the card.
-- Locked and protected modules are not shown on the board, so a "Module is locked" error looks random.
+- `reveal-creature` (Drowned Oracle) happens **when the card is played** (`revealOnPlay` in `engine.ts`), not at end of turn, because every card is flipped at end of turn anyway.
+- Locked and protected modules show badges on the board (`lib/moduleStatus.ts`, using the engine's `isModuleLocked`); locked modules can't be clicked.
+- Online presence: the server records when each seat last polled (`touchSeat`); after 15 s of silence the opponent sees a "disconnected" banner. `POST /api/matches/:id/leave` forfeits a match in progress (`forfeitMatch`, `endReason: "forfeit"`); `POST /api/online-matches/:code/cancel` lets the host cancel an unjoined game.
 - The deck-reorder UI and round summary were verified by tests but still need hands-on play-testing.
 
 ## Working style

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import app from "../src/app.js";
+import { getMatchStateService, PRESENCE_TIMEOUT_MS } from "../src/services/matchService.js";
 import { STARTER_DECKS } from "@fourfold/game-engine/starterDecks";
 
 const HOST_DECK = [...STARTER_DECKS[0].cards];
@@ -170,6 +171,67 @@ describe("online matches", () => {
       payload: { deck: HOST_DECK, name: "x".repeat(25) },
     });
     expect(tooLong.statusCode).toBe(400);
+  });
+
+  it("leaving a match in progress forfeits it to the opponent", async () => {
+    const { hostSeat, guestSeat, matchId } = await hostAndJoin();
+
+    const leave = await app.inject({
+      method: "POST",
+      url: `/api/matches/${matchId}/leave`,
+      headers: { "x-player-token": guestSeat.token },
+    });
+    expect(leave.statusCode).toBe(200);
+
+    const hostView = (await getState(matchId, hostSeat.token)).json();
+    expect(hostView).toMatchObject({ status: "finished", winner: "player1", endReason: "forfeit" });
+    expect(hostView.presence.player2).toEqual({ left: true, connected: false });
+  });
+
+  it("needs a seat token to leave", async () => {
+    const { matchId } = await hostAndJoin();
+    const leave = await app.inject({ method: "POST", url: `/api/matches/${matchId}/leave` });
+
+    expect(leave.statusCode).toBe(401);
+  });
+
+  it("reports a player as disconnected once they stop checking in", async () => {
+    const { hostSeat, guestSeat, matchId } = await hostAndJoin();
+    await getState(matchId, hostSeat.token);
+    await getState(matchId, guestSeat.token);
+
+    expect(getMatchStateService(matchId, "player1")!.presence!.player2.connected).toBe(true);
+
+    const later = Date.now() + PRESENCE_TIMEOUT_MS + 1000;
+    expect(getMatchStateService(matchId, "player1", later)!.presence!.player2).toEqual({
+      left: false,
+      connected: false,
+    });
+  });
+
+  it("lets only the host cancel a game nobody has joined", async () => {
+    const seat = await host();
+
+    const stranger = await app.inject({
+      method: "POST",
+      url: `/api/online-matches/${seat.code}/cancel`,
+      headers: { "x-player-token": "someone-else" },
+    });
+    expect(stranger.statusCode).toBe(403);
+
+    const cancel = await app.inject({
+      method: "POST",
+      url: `/api/online-matches/${seat.code}/cancel`,
+      headers: { "x-player-token": seat.token },
+    });
+    expect(cancel.statusCode).toBe(204);
+
+    const join = await app.inject({
+      method: "POST",
+      url: `/api/online-matches/${seat.code}/join`,
+      payload: { deck: GUEST_DECK },
+    });
+    expect(join.statusCode).toBe(404);
   });
 
   it("leaves local matches unchanged: both hands visible, no token needed", async () => {

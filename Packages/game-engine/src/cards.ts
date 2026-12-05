@@ -65,7 +65,7 @@ export const CARD_REGISTRY: Record<
     type: "creature",
     baseScore: 3,
     description:
-      "Reveal an enemy creature.",
+      "When played, reveal a selected face-down enemy creature.",
     effects: [
       {
         trigger: "onReveal",

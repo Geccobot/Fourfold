@@ -6,7 +6,7 @@ import {
 } from "@fourfold/game-engine/deck";
 import type { MatchState } from "@fourfold/game-engine/match";
 import type { PlayerId } from "@fourfold/game-engine/types";
-import { passMatchAction } from "@fourfold/game-engine/match";
+import { forfeitMatch, passMatchAction } from "@fourfold/game-engine/match";
 import { playMatchCard } from "@fourfold/game-engine/match";
 import { submitMatchDecision } from "@fourfold/game-engine/match";
 import type { EffectTargets } from "@fourfold/game-engine/types";
@@ -54,6 +54,38 @@ interface StoredMatch {
      * Local (same-device) matches have no seats and show both hands.
      */
     seats?: Record<PlayerId, string>;
+    /** Online only: when each seat last made a request (ms since epoch). */
+    lastSeen?: Partial<Record<PlayerId, number>>;
+    /** Online only: seats whose player chose to leave. */
+    left?: Partial<Record<PlayerId, boolean>>;
+}
+
+/**
+ * Online clients ask for the match state every 1.5 s. A seat silent for this
+ * long has probably closed the page or lost its connection. Browsers slow
+ * timers in hidden tabs, so this is generous.
+ */
+export const PRESENCE_TIMEOUT_MS = 15_000;
+
+/** Note that this seat just made a request. */
+export function touchSeat(match: StoredMatch, player: PlayerId, now = Date.now()) {
+    if (!match.seats) return;
+    match.lastSeen = { ...match.lastSeen, [player]: now };
+}
+
+/**
+ * An online player leaves on purpose. A match still in progress is forfeited
+ * to the opponent; a finished one is left as it is.
+ */
+export function leaveMatchService(matchId: string, player: PlayerId) {
+    const match = matches.get(matchId);
+
+    if (!match) throw new Error("Match not found.");
+
+    match.left = { ...match.left, [player]: true };
+    match.state = forfeitMatch(match.state, player);
+
+    return match;
 }
 
 export class SeatError extends Error {
@@ -114,7 +146,13 @@ export function createMatchService(input: CreateMatchInput) {
             player1: playerInfo("player1", input.players?.player1),
             player2: playerInfo("player2", input.players?.player2),
         },
-        ...(input.seats ? { seats: { ...input.seats } } : {}),
+        ...(input.seats
+            ? {
+                seats: { ...input.seats },
+                // Both players are here when the match starts (the guest just joined).
+                lastSeen: { player1: Date.now(), player2: Date.now() },
+            }
+            : {}),
     };
 
     matches.set(matchId, storedMatch);
@@ -132,7 +170,11 @@ export function getMatchService(matchId: string) {
  * both hands are shown). An online viewer never receives the opponent's hand
  * or the cards in the opponent's deck-reorder decision.
  */
-export function getMatchStateService(matchId: string, viewer: PlayerId | null = null) {
+export function getMatchStateService(
+    matchId: string,
+    viewer: PlayerId | null = null,
+    now = Date.now(),
+) {
     const match = matches.get(matchId);
 
     if (!match) {
@@ -199,6 +241,26 @@ export function getMatchStateService(matchId: string, viewer: PlayerId | null = 
         online: !!match.seats,
         viewer,
         players: match.players,
+        endReason: match.state.endReason ?? null,
+        // Online only: whether each player is still here, so the other one
+        // can be told when their opponent has gone quiet or left.
+        presence: match.seats
+            ? (Object.fromEntries(
+                (["player1", "player2"] as const).map((player) => {
+                    const seen = match.lastSeen?.[player];
+                    return [
+                        player,
+                        {
+                            left: !!match.left?.[player],
+                            connected:
+                                !match.left?.[player] &&
+                                seen !== undefined &&
+                                now - seen < PRESENCE_TIMEOUT_MS,
+                        },
+                    ];
+                }),
+            ) as Record<PlayerId, { left: boolean; connected: boolean }>)
+            : null,
         hands: {
             player1: canSee("player1") ? match.state.players.player1.hand : [],
             player2: canSee("player2") ? match.state.players.player2.hand : [],
