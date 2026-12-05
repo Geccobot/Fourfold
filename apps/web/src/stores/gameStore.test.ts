@@ -14,6 +14,10 @@ vi.mock("../services/api", async (importOriginal) => ({
   playCard: vi.fn(),
   passTurn: vi.fn(),
   submitDecision: vi.fn(),
+  createOnlineMatch: vi.fn(),
+  joinOnlineMatch: vi.fn(),
+  fetchOnlineMatch: vi.fn(),
+  setPlayerToken: vi.fn(),
 }));
 
 function makeModules(enemyCreatureOnBoard: boolean) {
@@ -250,45 +254,211 @@ describe("deck editing", () => {
   });
 
   it("persists deck edits without persisting an in-progress match", () => {
-    const before = useGameStore.getState().deckIds;
+    const before = useGameStore.getState().decks.player1;
     useGameStore.getState().removeDeckCard(before[0]);
 
-    expect(useGameStore.getState().deckIds).toHaveLength(before.length - 1);
-    expect(localStorage.getItem("fourfold-deck")).toContain("deckIds");
+    expect(useGameStore.getState().decks.player1).toHaveLength(before.length - 1);
+    expect(localStorage.getItem("fourfold-deck")).toContain("decks");
     expect(localStorage.getItem("fourfold-deck")).not.toContain("activePlayer");
   });
 
   it("allows at most two copies of a card", () => {
-    useGameStore.setState({ deckIds: [] });
+    useGameStore.getState().clearDeck();
     const { addDeckCard } = useGameStore.getState();
     addDeckCard(DEFAULT_DECK[0]);
     addDeckCard(DEFAULT_DECK[0]);
     addDeckCard(DEFAULT_DECK[0]);
 
-    expect(useGameStore.getState().deckIds).toHaveLength(2);
+    expect(useGameStore.getState().decks.player1).toHaveLength(2);
     expect(useGameStore.getState().message).toMatch(/2 copies/);
   });
 
-  it("starts new players on a legal 20-card prebuilt deck", () => {
-    expect(useGameStore.getState().deckIds).toEqual([...STARTER_DECKS[0].cards]);
-    expect(useGameStore.getState().deckIds).toHaveLength(20);
+  it("starts each player on a different legal 20-card prebuilt deck", () => {
+    const { decks } = useGameStore.getState();
+    expect(decks.player1).toEqual([...STARTER_DECKS[0].cards]);
+    expect(decks.player2).toEqual([...STARTER_DECKS[3].cards]);
   });
 
-  it("loads a prebuilt deck and clears the deck", () => {
+  it("edits the deck of whichever player is selected in the forge", () => {
+    useGameStore.getState().setDeckPlayer("player2");
     useGameStore.getState().loadDeck(STARTER_DECKS[2].cards);
-    expect(useGameStore.getState().deckIds).toEqual([...STARTER_DECKS[2].cards]);
+
+    expect(useGameStore.getState().decks.player2).toEqual([...STARTER_DECKS[2].cards]);
+    expect(useGameStore.getState().decks.player1).toEqual([...STARTER_DECKS[0].cards]);
 
     useGameStore.getState().clearDeck();
-    expect(useGameStore.getState().deckIds).toEqual([]);
+    expect(useGameStore.getState().decks.player2).toEqual([]);
+    expect(useGameStore.getState().decks.player1).toHaveLength(20);
   });
 
-  it("will not start a match unless the deck has exactly 20 cards", async () => {
+  it("loads a prebuilt deck straight into a named player's slot", () => {
+    useGameStore.getState().loadDeck(STARTER_DECKS[1].cards, "player2");
+    expect(useGameStore.getState().decks.player2).toEqual([...STARTER_DECKS[1].cards]);
+  });
+
+  it("starts a local match with each player's own deck", async () => {
+    vi.mocked(api.fetchCardCatalog).mockResolvedValue(CARD_CATALOG);
+    vi.mocked(api.createMatch).mockResolvedValue({ matchId: "m1" } as never);
+    vi.mocked(api.fetchMatchState).mockResolvedValue(makeState("ember-knight", false));
+
+    await useGameStore.getState().startGame();
+
+    expect(api.createMatch).toHaveBeenCalledWith({
+      player1Deck: [...STARTER_DECKS[0].cards],
+      player2Deck: [...STARTER_DECKS[3].cards],
+      mode: "standard",
+      players: {
+        player1: { name: "", deckName: "The Eternal Pyre" },
+        player2: { name: "", deckName: "The Gilded Crucible" },
+      },
+    });
+    expect(useGameStore.getState().screen).toBe("game");
+  });
+
+  it("sends the players' names and deck names with a local match", async () => {
+    vi.mocked(api.fetchCardCatalog).mockResolvedValue(CARD_CATALOG);
+    vi.mocked(api.createMatch).mockResolvedValue({ matchId: "m1" } as never);
+    vi.mocked(api.fetchMatchState).mockResolvedValue(makeState("ember-knight", false));
+    const { setPlayerName, setDeckName } = useGameStore.getState();
+    setPlayerName("player1", "Ana");
+    setPlayerName("player2", "Ben");
+    setDeckName("Ana's Inferno", "player1");
+
+    await useGameStore.getState().startGame();
+
+    expect(vi.mocked(api.createMatch).mock.calls[0][0].players).toEqual({
+      player1: { name: "Ana", deckName: "Ana's Inferno" },
+      player2: { name: "Ben", deckName: "The Gilded Crucible" },
+    });
+  });
+
+  it("remembers names, and a newly loaded prebuilt deck drops the old custom deck name", () => {
+    const { setPlayerName, setDeckName, loadDeck } = useGameStore.getState();
+    setPlayerName("player2", "Ben");
+    setDeckName("Tide Lock", "player2");
+
+    expect(localStorage.getItem("fourfold-deck")).toContain("Ben");
+    expect(localStorage.getItem("fourfold-deck")).toContain("Tide Lock");
+
+    loadDeck(STARTER_DECKS[1].cards, "player2");
+    expect(useGameStore.getState().deckNames.player2).toBe("");
+  });
+
+  it("will not start a match unless both decks have exactly 20 cards", async () => {
     vi.mocked(api.createMatch).mockClear();
-    useGameStore.setState({ deckIds: DEFAULT_DECK.slice(0, 19) });
+    useGameStore.setState({ decks: { player1: [...DEFAULT_DECK], player2: DEFAULT_DECK.slice(0, 19) } });
 
     await useGameStore.getState().startGame();
 
     expect(api.createMatch).not.toHaveBeenCalled();
-    expect(useGameStore.getState().message).toMatch(/exactly 20 cards/);
+    expect(useGameStore.getState().message).toMatch(/Player Two's deck must contain exactly 20 cards/);
+  });
+});
+
+describe("online matches", () => {
+  const DECK = [...STARTER_DECKS[0].cards];
+
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    vi.clearAllMocks();
+    useGameStore.setState(useGameStore.getInitialState(), true);
+    vi.mocked(api.fetchCardCatalog).mockResolvedValue(CARD_CATALOG);
+  });
+
+  it("hosting shows the waiting room, then the board once the opponent joins", async () => {
+    vi.mocked(api.createOnlineMatch).mockResolvedValue({ code: "ABC234", player: "player1", token: "t1" });
+
+    await useGameStore.getState().hostOnlineGame(DECK);
+
+    expect(api.setPlayerToken).toHaveBeenLastCalledWith("t1");
+    expect(useGameStore.getState()).toMatchObject({
+      mode: "online",
+      screen: "online-setup",
+      online: { code: "ABC234", player: "player1", status: "waiting" },
+    });
+
+    // Nobody yet.
+    vi.mocked(api.fetchOnlineMatch).mockResolvedValue({ code: "ABC234", player: "player1", status: "waiting", matchId: null });
+    await useGameStore.getState().refreshOnline();
+    expect(useGameStore.getState().screen).toBe("online-setup");
+
+    // The opponent joins.
+    vi.mocked(api.fetchOnlineMatch).mockResolvedValue({ code: "ABC234", player: "player1", status: "started", matchId: "m1" });
+    vi.mocked(api.fetchMatchState).mockResolvedValue(makeState("ember-knight", false));
+    await useGameStore.getState().refreshOnline();
+
+    expect(useGameStore.getState()).toMatchObject({ screen: "game", matchId: "m1", online: { status: "started" } });
+  });
+
+  it("joining goes straight to the board as Player Two", async () => {
+    vi.mocked(api.joinOnlineMatch).mockResolvedValue({ code: "ABC234", player: "player2", token: "t2", matchId: "m1" });
+    vi.mocked(api.fetchMatchState).mockResolvedValue(makeState("ember-knight", false));
+
+    await useGameStore.getState().joinOnlineGame("abc234", DECK);
+
+    expect(api.joinOnlineMatch).toHaveBeenCalledWith("abc234", DECK, { name: "", deckName: "The Eternal Pyre" });
+    expect(useGameStore.getState()).toMatchObject({ screen: "game", online: { player: "player2", token: "t2" } });
+  });
+
+  it("sends this device's name and the chosen deck's name when hosting", async () => {
+    vi.mocked(api.createOnlineMatch).mockResolvedValue({ code: "ABC234", player: "player1", token: "t1" });
+    useGameStore.getState().setOnlineName("Ana");
+
+    await useGameStore.getState().hostOnlineGame(DECK, "Ana's Inferno");
+
+    expect(api.createOnlineMatch).toHaveBeenCalledWith(DECK, { name: "Ana", deckName: "Ana's Inferno" });
+  });
+
+  it("acts as its own seat, even in the other player's window", async () => {
+    vi.mocked(api.joinOnlineMatch).mockResolvedValue({ code: "ABC234", player: "player2", token: "t2", matchId: "m1" });
+    vi.mocked(api.fetchMatchState).mockResolvedValue(makeState("ember-knight", false));
+    vi.mocked(api.passTurn).mockResolvedValue({});
+    await useGameStore.getState().joinOnlineGame("ABC234", DECK);
+
+    await useGameStore.getState().pass();
+
+    // The server refuses it if it is not this seat's turn; the client never pretends to be player1.
+    expect(api.passTurn).toHaveBeenCalledWith("m1", "player2");
+  });
+
+  it("keeps the selected card when a poll brings the opponent's move", async () => {
+    vi.mocked(api.createOnlineMatch).mockResolvedValue({ code: "ABC234", player: "player1", token: "t1" });
+    await useGameStore.getState().hostOnlineGame(DECK);
+    vi.mocked(api.fetchOnlineMatch).mockResolvedValue({ code: "ABC234", player: "player1", status: "started", matchId: "m1" });
+    vi.mocked(api.fetchMatchState).mockResolvedValue(makeState("ember-knight", false));
+    await useGameStore.getState().refreshOnline();
+
+    useGameStore.getState().selectCard("p1-card-1");
+    vi.mocked(api.fetchMatchState).mockResolvedValue({ ...makeState("ember-knight", true), turn: 2 });
+    await useGameStore.getState().refreshOnline();
+
+    expect(useGameStore.getState().game?.turn).toBe(2);
+    expect(useGameStore.getState().selectedCardId).toBe("p1-card-1");
+  });
+
+  it("remembers the seat for this tab and resumes it after a refresh", async () => {
+    vi.mocked(api.joinOnlineMatch).mockResolvedValue({ code: "ABC234", player: "player2", token: "t2", matchId: "m1" });
+    vi.mocked(api.fetchMatchState).mockResolvedValue(makeState("ember-knight", false));
+    await useGameStore.getState().joinOnlineGame("ABC234", DECK);
+
+    // A page refresh: the store starts empty, sessionStorage survives.
+    useGameStore.setState(useGameStore.getInitialState(), true);
+    vi.mocked(api.fetchOnlineMatch).mockResolvedValue({ code: "ABC234", player: "player2", status: "started", matchId: "m1" });
+    await useGameStore.getState().resumeOnline();
+
+    expect(api.setPlayerToken).toHaveBeenLastCalledWith("t2");
+    expect(useGameStore.getState()).toMatchObject({ screen: "game", mode: "online", online: { player: "player2" } });
+  });
+
+  it("leaving forgets the seat", async () => {
+    vi.mocked(api.createOnlineMatch).mockResolvedValue({ code: "ABC234", player: "player1", token: "t1" });
+    await useGameStore.getState().hostOnlineGame(DECK);
+
+    useGameStore.getState().leaveOnline();
+
+    expect(api.setPlayerToken).toHaveBeenLastCalledWith(null);
+    expect(useGameStore.getState()).toMatchObject({ mode: "local", online: null });
+    expect(sessionStorage.getItem("fourfold-online-seat")).toBeNull();
   });
 });

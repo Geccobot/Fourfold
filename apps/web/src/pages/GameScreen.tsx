@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { ArrowLeft, Crosshair, RotateCcw, Swords } from "lucide-react";
+import { ArrowLeft, Crosshair, Home, RotateCcw, Swords, Trophy } from "lucide-react";
 import { Battlefield } from "../components/battlefield/Battlefield";
 import { PlayerHand } from "../components/hand/PlayerHand";
 import { TurnIndicator } from "../components/game/TurnIndicator";
@@ -10,6 +10,7 @@ import { getCandidates } from "../lib/targeting";
 import { RoundIndicator } from "../components/game/RoundIndicator";
 import { RoundSummary } from "../components/game/RoundSummary";
 import { DecisionPanel } from "../components/game/DecisionPanel";
+import { playerLabel } from "../lib/decks";
 
 interface GameScreenProps {
   onBack: () => void;
@@ -34,6 +35,9 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
   const cancelTargeting = useGameStore((state) => state.cancelTargeting);
   const pass = useGameStore((state) => state.pass);
   const startGame = useGameStore((state) => state.startGame);
+  const mode = useGameStore((state) => state.mode);
+  const online = useGameStore((state) => state.online);
+  const leaveOnline = useGameStore((state) => state.leaveOnline);
   const cardText = useMemo(
     () =>
       new Map(
@@ -45,41 +49,82 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
   );
 
   if (!game) return null;
+
+  // Online, this device is one seat: the board is drawn from its side and it
+  // only acts in its own windows. Locally both players share the screen.
+  const viewer = mode === "online" && online ? online.player : null;
+  const homePlayer = viewer ?? "player1";
+  const awayPlayer = homePlayer === "player1" ? "player2" : "player1";
+  const exitMatch = () => {
+    leaveOnline();
+    onBack();
+  };
+
+  // The names the players chose (sent by the server), e.g. "Ana" and "Ben".
+  const names = {
+    player1: playerLabel("player1", game.players?.player1.name),
+    player2: playerLabel("player2", game.players?.player2.name),
+  };
+  const deckNames = {
+    player1: game.players?.player1.deckName ?? "",
+    player2: game.players?.player2.deckName ?? "",
+  };
+  const withDeck = (player: "player1" | "player2", name: string) =>
+    deckNames[player] ? `${name} · ${deckNames[player]}` : name;
+
   if (game.status === "finished") {
+    const youWon = viewer !== null && game.winner === viewer;
+    const youLost = viewer !== null && game.winner !== null && game.winner !== viewer;
+
     return (
       <main className="game-screen">
         <section className="match-result">
-          <p className="eyebrow">MATCH COMPLETE</p>
+          <p className="eyebrow"><Trophy size={14} /> MATCH COMPLETE</p>
           <h1>
-            {game.winner
-              ? `${game.winner === "player1" ? "Player One" : "Player Two"} Wins!`
-              : "Match Drawn"}
+            {youWon
+              ? "Victory!"
+              : youLost
+                ? `${names[game.winner!]} wins`
+                : game.winner
+                  ? `${names[game.winner]} wins!`
+                  : "Match drawn"}
           </h1>
-  
-          <p>
-            Final score: {game.roundWins.player1} – {game.roundWins.player2}
-          </p>
+
+          <div className="match-result-score">
+            {(["player1", "player2"] as const).map((player) => (
+              <div className={game.winner === player ? "is-winner" : ""} key={player}>
+                <strong>{game.roundWins[player]}</strong>
+                <span>{names[player]}{viewer === player ? " (you)" : ""}</span>
+                {deckNames[player] && <small>{deckNames[player]}</small>}
+              </div>
+            ))}
+          </div>
 
           {game.completedRounds.length > 0 && (
             <RoundSummary
               round={game.completedRounds[game.completedRounds.length - 1]}
               roundWins={game.roundWins}
+              names={names}
               matchOver
             />
           )}
-  
-          <Button onClick={startGame}>
-            <RotateCcw size={16} /> Play Again
-          </Button>
-  
-          <Button variant="ghost" onClick={onBack}>
-            Back to Home
-          </Button>
+
+          <div className="match-result-actions">
+            {!viewer && (
+              <Button onClick={startGame}>
+                <RotateCcw size={16} /> Play again
+              </Button>
+            )}
+            <Button variant={viewer ? "default" : "ghost"} onClick={exitMatch}>
+              <Home size={16} /> Back to home
+            </Button>
+          </div>
         </section>
       </main>
     );
   }
-  const actor = getCurrentActor(game);
+  const currentActor = getCurrentActor(game);
+  const actor = viewer ? (currentActor === viewer ? viewer : null) : currentActor;
 
   // While a card is waiting for its targets, the board highlights what can be picked.
   const targetSlot = pendingPlay ? pendingPlay.slots[pendingPlay.index] : null;
@@ -96,26 +141,37 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
   return (
     <main className="game-screen">
       <header className="site-header game-header">
-        <Button variant="ghost" onClick={onBack}><ArrowLeft size={16} /> Exit match</Button>
-        <a className="brand" href="#" aria-label="Fourfold home" onClick={(event) => { event.preventDefault(); onBack(); }}>
+        <Button variant="ghost" onClick={viewer ? exitMatch : onBack}><ArrowLeft size={16} /> {viewer ? "Leave match" : "Exit match"}</Button>
+        <a className="brand" href="#" aria-label="Fourfold home" onClick={(event) => { event.preventDefault(); if (viewer) exitMatch(); else onBack(); }}>
           <span className="brand-mark"><span>F</span></span>
           <span className="brand-name">FOURFOLD<small>THE ELEMENTAL CONFLICT</small></span>
         </a>
         <div className="header-actions">
-          <Button variant="ghost" onClick={onDecks}>Deck forge</Button>
-          <Button variant="secondary" onClick={startGame}><RotateCcw size={15} /> New match</Button>
+          {!viewer && (
+            <>
+              <Button variant="ghost" onClick={onDecks}>Deck forge</Button>
+              <Button variant="secondary" onClick={startGame}><RotateCcw size={15} /> New match</Button>
+            </>
+          )}
         </div>
       </header>
 
       <div className="match-title">
-        <p className="eyebrow"><Swords size={14} /> LOCAL MATCH</p>
+        <p className="eyebrow">
+          <Swords size={14} />{" "}
+          {viewer && online
+            ? `ONLINE MATCH · YOU ARE ${viewer === "player1" ? "PLAYER ONE" : "PLAYER TWO"} · CODE ${online.code}`
+            : "LOCAL MATCH"}
+        </p>
         <h1>Claim the <em>lanes</em></h1>
       </div>
 
       <PlayerHand
-        player="player2"
-        hand={hands.player2}
-        active={actor === "player2"}
+        player={awayPlayer}
+        hand={hands[awayPlayer]}
+        count={viewer ? game.handCounts?.[awayPlayer] : undefined}
+        label={withDeck(awayPlayer, viewer ? `${names[awayPlayer]} (opponent)` : names[awayPlayer])}
+        active={actor === awayPlayer}
         selectedCardId={selectedCardId}
         onSelect={selectCard}
       />
@@ -124,9 +180,11 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
         game={game}
         onPass={pass}
         passDisabled={!!pendingPlay || loading}
+        viewer={viewer}
+        names={names}
       />
 
-      <RoundIndicator game={game} />
+      <RoundIndicator game={game} names={names} />
 
       {game.lastTurnEvents?.length > 0 && (
   <div className="effect-log">
@@ -139,13 +197,14 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
     ))}
   </div>
 )}
-      {game.pendingDecision && (
+      {game.pendingDecision && (!viewer || game.pendingDecision.player === viewer) && (
         <DecisionPanel
           key={game.pendingDecision.id}
           decision={game.pendingDecision}
           catalog={cardCatalog}
           busy={loading}
           onSubmit={submitDeckOrder}
+          playerName={names[game.pendingDecision.player]}
         />
       )}
 
@@ -175,12 +234,15 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
         targeting={targeting}
         onTarget={chooseTarget}
         cardText={cardText}
+        homePlayer={homePlayer}
+        names={names}
       />
 
       <PlayerHand
-        player="player1"
-        hand={hands.player1}
-        active={actor === "player1"}
+        player={homePlayer}
+        hand={hands[homePlayer]}
+        label={withDeck(homePlayer, viewer ? `${names[homePlayer]} (you)` : names[homePlayer])}
+        active={actor === homePlayer}
         selectedCardId={selectedCardId}
         onSelect={selectCard}
       />
@@ -189,6 +251,7 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
         <RoundSummary
           round={roundSummary}
           roundWins={game.roundWins}
+          names={names}
           onContinue={dismissRoundSummary}
         />
       )}

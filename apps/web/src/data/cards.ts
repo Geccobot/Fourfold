@@ -8,8 +8,14 @@ export const CARD_BY_ID = new Map(
   CARD_CATALOG.map((card) => [card.id, card]),
 );
 
-/** A new player starts with the first prebuilt deck, so they can play right away. */
-export const DEFAULT_DECK: string[] = [...STARTER_DECKS[0].cards];
+/** New players start with prebuilt decks, so they can play right away. */
+export const DEFAULT_DECKS = {
+  player1: [...STARTER_DECKS[0].cards],
+  player2: [...STARTER_DECKS[3].cards],
+} as const satisfies Record<"player1" | "player2", readonly string[]>;
+
+/** Player One's starting deck. */
+export const DEFAULT_DECK: string[] = [...DEFAULT_DECKS.player1];
 
 /** Every deck must have exactly this many cards (the engine's standard deck rules). */
 export const DECK_SIZE = 20;

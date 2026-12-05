@@ -37,6 +37,11 @@ Two-player elemental card game. TypeScript monorepo: React frontend, pure-TS rul
 - `DecisionPanel.tsx` answers deck-reorder prompts via `POST /api/matches/:id/actions/decision`.
 - `RoundSummary.tsx` explains each finished round. The server returns `completedRounds` in the match state, and the store sets `roundSummary` when a new one appears.
 - The server hides face-down cards: unrevealed creatures, supports and spells are stripped to `{id, owner, revealed: false}`, and `pendingActions` carries no card ids or targets. Do not leak card identity to the client.
+- Two match modes. **Local** (same device): both hands are sent on purpose, and actions name their `player`. **Online** (two devices): a host calls `POST /api/online-matches` and shares the 6-letter code (or `/?join=CODE` link); the guest joins with `POST /api/online-matches/:code/join`, which starts the match. Each seat has a secret token sent as `X-Player-Token`; the server uses it to decide the acting player and only sends that player's hand (`handCounts` for the opponent) and their own deck-reorder cards. Logic: `server/api/src/services/onlineService.ts` and `resolveSeat` in `matchService.ts`.
+- Online clients poll the match state every 1.5 s (`refreshOnline`, `ONLINE_POLL_MS`). The seat is kept in `sessionStorage`, so a refresh rejoins and two tabs on one computer can be the two players. Each player has their own deck slot (`decks.player1/player2`) in the store.
+- Players can name themselves and their decks (`playerNames`, `deckNames`, `onlineName` in the store, saved in localStorage). Names travel with match creation/joining and come back in the match state as `players: {player1: {name, deckName}, ...}`; components take a `names` prop. Limits: 24 chars for names, 32 for deck names.
+- Screens fade in but have **no exit animation**: `AnimatePresence mode="wait"` could hang after a full match (blank page instead of the next screen). Do not reintroduce it around whole screens.
+- A second device on the network opens `http://<this machine's IP>:5173`; the app then calls `/api` on the Vite dev server, which proxies it to port 3000 (`vite.config.ts`, `resolveApiUrl` in `services/api.ts`).
 - Files in `apps/web` use CRLF line endings; keep them.
 
 ## Known issues / open decisions

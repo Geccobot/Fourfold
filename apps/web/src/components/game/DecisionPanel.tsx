@@ -11,10 +11,12 @@ interface DecisionPanelProps {
   catalog: CardDefinition[];
   busy: boolean;
   onSubmit: (order: string[]) => void;
+  /** The deciding player's display name. */
+  playerName?: string;
 }
 
 /** Lets a player rearrange the top cards of their deck when a card effect asks them to. */
-export function DecisionPanel({ decision, catalog, busy, onSubmit }: DecisionPanelProps) {
+export function DecisionPanel({ decision, catalog, busy, onSubmit, playerName }: DecisionPanelProps) {
   const [order, setOrder] = useState<string[]>(decision.cardInstanceIds);
   const byInstance = new Map(decision.cards.map((card) => [card.id, card.cardId]));
   const source = catalog.find((card) => card.id === byInstance.get(decision.sourceCardId));
@@ -29,7 +31,7 @@ export function DecisionPanel({ decision, catalog, busy, onSubmit }: DecisionPan
 
   return (
     <section className="decision-panel" role="dialog" aria-label="Rearrange your deck">
-      <p className="eyebrow"><Layers size={14} /> {getPlayerLabel(decision.player).toUpperCase()} · REARRANGE YOUR DECK</p>
+      <p className="eyebrow"><Layers size={14} /> {(playerName ?? getPlayerLabel(decision.player)).toUpperCase()} · REARRANGE YOUR DECK</p>
       <strong>
         {source ? `${source.name}: ` : ""}put the top {order.length} cards of your deck in the order you want to draw them.
       </strong>
