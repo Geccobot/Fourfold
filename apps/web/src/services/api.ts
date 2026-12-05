@@ -1,6 +1,6 @@
 import { CARD_CATALOG } from "../data/cards";
 import type { CardDefinition } from "@fourfold/game-engine/types";
-import type { GameState } from "@fourfold/game-engine/types";
+import type { EffectTargets, GameState } from "@fourfold/game-engine/types";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -99,7 +99,7 @@ export interface PlayCardInput {
   player: PlayerId;
   moduleId: number;
   instanceId: string;
-  targets?: Record<string, unknown>;
+  targets?: EffectTargets;
 }
 
 export async function playCard(

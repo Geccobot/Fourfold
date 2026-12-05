@@ -1,10 +1,11 @@
-import { ArrowLeft, RotateCcw, Swords } from "lucide-react";
+import { ArrowLeft, Crosshair, RotateCcw, Swords } from "lucide-react";
 import { Battlefield } from "../components/battlefield/Battlefield";
 import { PlayerHand } from "../components/hand/PlayerHand";
 import { TurnIndicator } from "../components/game/TurnIndicator";
 import { Button } from "../components/ui/button";
 import { useGameStore } from "../stores/gameStore";
 import { getCurrentActor } from "@fourfold/game-engine";
+import { getCandidates } from "../lib/targeting";
 import { RoundIndicator } from "../components/game/RoundIndicator";
 
 interface GameScreenProps {
@@ -19,6 +20,10 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
   const message = useGameStore((state) => state.message);
   const selectCard = useGameStore((state) => state.selectCard);
   const playSelectedCard = useGameStore((state) => state.playSelectedCard);
+  const pendingPlay = useGameStore((state) => state.pendingPlay);
+  const chooseTarget = useGameStore((state) => state.chooseTarget);
+  const skipTarget = useGameStore((state) => state.skipTarget);
+  const cancelTargeting = useGameStore((state) => state.cancelTargeting);
   const pass = useGameStore((state) => state.pass);
   const startGame = useGameStore((state) => state.startGame);
 
@@ -51,6 +56,18 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
   }
   const actor = getCurrentActor(game);
 
+  // While a card is waiting for its targets, the board highlights what can be picked.
+  const targetSlot = pendingPlay ? pendingPlay.slots[pendingPlay.index] : null;
+  const targeting =
+    pendingPlay && targetSlot && actor
+      ? {
+          kind: targetSlot.kind,
+          validIds: new Set(
+            getCandidates(targetSlot, { game, player: actor, chosen: pendingPlay.targets }),
+          ),
+        }
+      : null;
+
   return (
     <main className="game-screen">
       <header className="site-header game-header">
@@ -81,6 +98,7 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
       <TurnIndicator
         game={game}
         onPass={pass}
+        passDisabled={!!pendingPlay}
       />
 
       <RoundIndicator game={game} />
@@ -96,11 +114,31 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
     ))}
   </div>
 )}
+      {pendingPlay && targetSlot && (
+        <section className="targeting-banner" role="status" aria-live="polite">
+          <div>
+            <p className="eyebrow">
+              <Crosshair size={14} /> CHOOSE A TARGET
+              {pendingPlay.slots.length > 1 ? ` · ${pendingPlay.index + 1} OF ${pendingPlay.slots.length}` : ""}
+            </p>
+            <strong>{pendingPlay.cardName}: {targetSlot.prompt}</strong>
+          </div>
+          <div className="targeting-actions">
+            {targetSlot.optional && (
+              <Button variant="secondary" onClick={skipTarget}>Skip</Button>
+            )}
+            <Button variant="ghost" onClick={cancelTargeting}>Cancel</Button>
+          </div>
+        </section>
+      )}
+
       <Battlefield
         game={game}
         actor={actor}
         selectedCardId={selectedCardId}
         onPlace={playSelectedCard}
+        targeting={targeting}
+        onTarget={chooseTarget}
       />
 
       <PlayerHand
@@ -112,7 +150,7 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
       />
 
       <div className={`game-message${message ? " has-message" : ""}`} aria-live="polite">
-        {message ?? <><span className="message-dot" /> Select a creature, then choose one of your modules to commit it face down.</>}
+        {message ?? <><span className="message-dot" /> Select a card, then choose one of your modules to commit it face down.</>}
       </div>
     </main>
   );

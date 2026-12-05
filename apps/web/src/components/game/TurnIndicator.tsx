@@ -14,9 +14,10 @@ const phaseNames: Record<GameState["phase"], string> = {
 interface TurnIndicatorProps {
   game: GameState;
   onPass: () => void;
+  passDisabled?: boolean;
 }
 
-export function TurnIndicator({ game, onPass }: TurnIndicatorProps) {
+export function TurnIndicator({ game, onPass, passDisabled = false }: TurnIndicatorProps) {
   const actor = getCurrentActor(game);
   const activePlayerName = game.activePlayer === "player1" ? "Player One" : "Player Two";
   const actorName = actor === "player1" ? "Player One" : "Player Two";
@@ -36,7 +37,7 @@ export function TurnIndicator({ game, onPass }: TurnIndicatorProps) {
         <ArrowLeftRight size={15} />
         <span>{activePlayerName} opened this turn</span>
       </div>
-      <button className="button button-quiet pass-button" onClick={onPass} disabled={!actor}>
+      <button className="button button-quiet pass-button" onClick={onPass} disabled={!actor || passDisabled}>
         <Check size={16} />
         Pass
         <ArrowDown size={14} />

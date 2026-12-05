@@ -1,42 +1,164 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_DECK } from "../data/cards";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CARD_CATALOG, DEFAULT_DECK } from "../data/cards";
+import * as api from "../services/api";
+import type { MatchStateResponse } from "../services/api";
 import { useGameStore } from "./gameStore";
 
-describe("local match store", () => {
+// The store talks to the server through these functions, so replace them.
+vi.mock("../services/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../services/api")>()),
+  fetchCardCatalog: vi.fn(),
+  createMatch: vi.fn(),
+  fetchMatchState: vi.fn(),
+  playCard: vi.fn(),
+  passTurn: vi.fn(),
+}));
+
+function makeModules(enemyCreatureOnBoard: boolean) {
+  return Array.from({ length: 6 }, (_, id) => ({
+    id,
+    owner: id < 3 ? "player1" : "player2",
+    creatures:
+      enemyCreatureOnBoard && id === 3
+        ? [{ id: "enemy-1", owner: "player2", revealed: false }]
+        : [],
+    supports: [],
+  }));
+}
+
+function makeState(cardId: string, enemyCreatureOnBoard: boolean): MatchStateResponse {
+  return {
+    matchId: "m1",
+    status: "playing",
+    round: 1,
+    turn: 1,
+    phase: "primary-action",
+    activePlayer: "player1",
+    startingPlayer: "player1",
+    roundStartingPlayer: "player1",
+    roundWins: { player1: 0, player2: 0 },
+    winner: null,
+    hands: {
+      player1: [{ id: "p1-card-1", cardId, owner: "player1" }],
+      player2: [],
+    },
+    modules: makeModules(enemyCreatureOnBoard),
+    pendingActions: [],
+    lastTurnEvents: [],
+    createdAt: "",
+    pendingSpells: [],
+  } as unknown as MatchStateResponse;
+}
+
+async function startMatchWith(cardId: string, enemyCreatureOnBoard: boolean) {
+  vi.mocked(api.fetchCardCatalog).mockResolvedValue(CARD_CATALOG);
+  vi.mocked(api.createMatch).mockResolvedValue({ matchId: "m1" } as never);
+  vi.mocked(api.fetchMatchState).mockResolvedValue(makeState(cardId, enemyCreatureOnBoard));
+  vi.mocked(api.playCard).mockResolvedValue({});
+  await useGameStore.getState().startGame();
+}
+
+describe("match store", () => {
   beforeEach(() => {
     localStorage.clear();
-    useGameStore.setState({
-      screen: "home",
-      game: null,
-      hands: { player1: [], player2: [] },
-      deckIds: DEFAULT_DECK,
-      selectedCardId: null,
-      message: null,
-    });
-    useGameStore.getState().startGame();
+    vi.clearAllMocks();
+    useGameStore.setState(useGameStore.getInitialState(), true);
   });
 
-  it("plays a selected card through the game engine and keeps it hidden", () => {
-    const store = useGameStore.getState();
-    const creature = store.hands.player1[0];
-    store.selectCard(creature.id);
-    store.playSelectedCard(0);
+  it("asks for a target before playing a card that needs one, then sends it", async () => {
+    await startMatchWith("ember-knight", true);
 
-    const next = useGameStore.getState();
-    expect(next.game?.phase).toBe("first-response");
-    expect(next.game?.modules[0].creatures[0]).toMatchObject({
-      name: creature.name,
-      revealed: false,
+    useGameStore.getState().selectCard("p1-card-1");
+    await useGameStore.getState().playSelectedCard(0);
+
+    // Nothing is sent yet: the player has to choose the enemy creature first.
+    expect(api.playCard).not.toHaveBeenCalled();
+    expect(useGameStore.getState().pendingPlay).toMatchObject({
+      moduleId: 0,
+      index: 0,
     });
-    expect(next.hands.player1).toHaveLength(store.hands.player1.length - 1);
+
+    await useGameStore.getState().chooseTarget("enemy-1");
+
+    expect(api.playCard).toHaveBeenCalledWith("m1", {
+      player: "player1",
+      moduleId: 0,
+      instanceId: "p1-card-1",
+      targets: { targetCreatureId: "enemy-1" },
+    });
+    expect(useGameStore.getState().pendingPlay).toBeNull();
+  });
+
+  it("ignores a target that is not legal", async () => {
+    await startMatchWith("ember-knight", true);
+
+    useGameStore.getState().selectCard("p1-card-1");
+    await useGameStore.getState().playSelectedCard(0);
+    await useGameStore.getState().chooseTarget("not-a-real-id");
+
+    expect(api.playCard).not.toHaveBeenCalled();
+    expect(useGameStore.getState().pendingPlay).not.toBeNull();
+  });
+
+  it("can cancel targeting without playing the card", async () => {
+    await startMatchWith("ember-knight", true);
+
+    useGameStore.getState().selectCard("p1-card-1");
+    await useGameStore.getState().playSelectedCard(0);
+    useGameStore.getState().cancelTargeting();
+
+    expect(api.playCard).not.toHaveBeenCalled();
+    expect(useGameStore.getState().pendingPlay).toBeNull();
+    expect(useGameStore.getState().selectedCardId).toBe("p1-card-1");
+  });
+
+  it("plays straight away when there is no valid target yet", async () => {
+    await startMatchWith("ember-knight", false);
+
+    useGameStore.getState().selectCard("p1-card-1");
+    await useGameStore.getState().playSelectedCard(0);
+
+    expect(api.playCard).toHaveBeenCalledTimes(1);
+    expect(useGameStore.getState().pendingPlay).toBeNull();
+  });
+
+  it("plays straight away when a card needs no target", async () => {
+    await startMatchWith("stone-warden", true);
+
+    useGameStore.getState().selectCard("p1-card-1");
+    await useGameStore.getState().playSelectedCard(0);
+
+    expect(api.playCard).toHaveBeenCalledWith("m1", {
+      player: "player1",
+      moduleId: 0,
+      instanceId: "p1-card-1",
+    });
+  });
+});
+
+describe("deck editing", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useGameStore.setState(useGameStore.getInitialState(), true);
   });
 
   it("persists deck edits without persisting an in-progress match", () => {
-    const { deckIds } = useGameStore.getState();
-    useGameStore.getState().toggleDeckCard(deckIds[0]);
+    const before = useGameStore.getState().deckIds;
+    useGameStore.getState().removeDeckCard(before[0]);
 
-    expect(useGameStore.getState().deckIds).toHaveLength(deckIds.length - 1);
+    expect(useGameStore.getState().deckIds).toHaveLength(before.length - 1);
     expect(localStorage.getItem("fourfold-deck")).toContain("deckIds");
     expect(localStorage.getItem("fourfold-deck")).not.toContain("activePlayer");
+  });
+
+  it("allows at most two copies of a card", () => {
+    useGameStore.setState({ deckIds: [] });
+    const { addDeckCard } = useGameStore.getState();
+    addDeckCard(DEFAULT_DECK[0]);
+    addDeckCard(DEFAULT_DECK[0]);
+    addDeckCard(DEFAULT_DECK[0]);
+
+    expect(useGameStore.getState().deckIds).toHaveLength(2);
+    expect(useGameStore.getState().message).toMatch(/2 copies/);
   });
 });
