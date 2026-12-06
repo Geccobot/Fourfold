@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { ArrowLeft, Crosshair, Home, RotateCcw, Swords, Trophy, WifiOff } from "lucide-react";
+import { ArrowLeft, CircleHelp, Crosshair, Home, RotateCcw, Swords, Trophy, WifiOff } from "lucide-react";
+import { useTutorialStore } from "../components/tutorial/tutorialStore";
 import { Battlefield } from "../components/battlefield/Battlefield";
 import { PlayerHand } from "../components/hand/PlayerHand";
 import { TurnIndicator } from "../components/game/TurnIndicator";
@@ -38,6 +39,7 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
   const mode = useGameStore((state) => state.mode);
   const online = useGameStore((state) => state.online);
   const leaveOnline = useGameStore((state) => state.leaveOnline);
+  const openTutorial = useTutorialStore((state) => state.openTutorial);
   const cardText = useMemo(
     () =>
       new Map(
@@ -158,6 +160,7 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
           <span className="brand-name">FOURFOLD<small>THE ELEMENTAL CONFLICT</small></span>
         </a>
         <div className="header-actions">
+          <Button variant="ghost" onClick={openTutorial}><CircleHelp size={15} /> How to play</Button>
           {!viewer && (
             <>
               <Button variant="ghost" onClick={onDecks}>Deck forge</Button>
