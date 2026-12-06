@@ -68,7 +68,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           keep your cards for later: both players draw a card at the start of each turn.
         </p>
         <p>
-          Online, each move has a <strong>45-second clock</strong>. If it runs out, you pass
+          Online, each move has a <strong>25-second clock</strong>. If it runs out, you pass
           automatically.
         </p>
       </>
