@@ -5,6 +5,7 @@ import { GameScreen } from "./pages/GameScreen";
 import { LocalSetup } from "./pages/LocalSetup";
 import { MainMenu } from "./pages/MainMenu";
 import { OnlineSetup } from "./pages/OnlineSetup";
+import { HowToPlay } from "./components/tutorial/HowToPlay";
 import { ONLINE_POLL_MS, useGameStore } from "./stores/gameStore";
 
 /** A join code from a shared link such as http://host:5173/?join=ABC123. */
@@ -83,6 +84,7 @@ export default function App() {
         )}
         {screen === "game" && <GameScreen onBack={() => openScreen("home")} onDecks={() => openForge("home")} />}
       </motion.div>
+      <HowToPlay />
     </>
   );
 }

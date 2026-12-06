@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
-import { ArrowDownRight, BookOpen, Flame, Globe, Users, Waves } from "lucide-react";
+import { ArrowDownRight, BookOpen, CircleHelp, Flame, Globe, Users, Waves } from "lucide-react";
 import { Button } from "../components/ui/button";
+import { useTutorialStore } from "../components/tutorial/tutorialStore";
 
 interface MainMenuProps {
   onLocal: () => void;
@@ -9,6 +10,8 @@ interface MainMenuProps {
 }
 
 export function MainMenu({ onLocal, onOnline, onDecks }: MainMenuProps) {
+  const openTutorial = useTutorialStore((state) => state.openTutorial);
+
   return (
     <main className="home-screen">
       <div className="home-glow home-glow-left" />
@@ -18,7 +21,10 @@ export function MainMenu({ onLocal, onOnline, onDecks }: MainMenuProps) {
           <span className="brand-mark"><span>F</span></span>
           <span className="brand-name">FOURFOLD<small>THE ELEMENTAL CONFLICT</small></span>
         </a>
-        <Button variant="ghost" onClick={onDecks}><BookOpen size={16} /> Deck forge</Button>
+        <div className="header-actions">
+          <Button variant="ghost" onClick={openTutorial}><CircleHelp size={16} /> How to play</Button>
+          <Button variant="ghost" onClick={onDecks}><BookOpen size={16} /> Deck forge</Button>
+        </div>
       </header>
 
       <motion.section className="hero" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
