@@ -11,6 +11,7 @@ import { getCandidates } from "../lib/targeting";
 import { RoundIndicator } from "../components/game/RoundIndicator";
 import { RoundSummary } from "../components/game/RoundSummary";
 import { DecisionPanel } from "../components/game/DecisionPanel";
+import { TurnEvents } from "../components/game/TurnEvents";
 import { playerLabel } from "../lib/decks";
 
 interface GameScreenProps {
@@ -40,6 +41,7 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
   const online = useGameStore((state) => state.online);
   const leaveOnline = useGameStore((state) => state.leaveOnline);
   const openTutorial = useTutorialStore((state) => state.openTutorial);
+  const refreshMatch = useGameStore((state) => state.refreshMatch);
   const cardText = useMemo(
     () =>
       new Map(
@@ -207,21 +209,13 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
         passDisabled={!!pendingPlay || loading}
         viewer={viewer}
         names={names}
+        timer={game.turnTimer}
+        onTimeUp={refreshMatch}
       />
 
       <RoundIndicator game={game} names={names} />
 
-      {game.lastTurnEvents?.length > 0 && (
-  <div className="effect-log">
-    <h3>Turn Effects</h3>
-
-    {game.lastTurnEvents.map((event, index) => (
-      <p key={`${event.turn}-${index}`}>
-        {event.message}
-      </p>
-    ))}
-  </div>
-)}
+      <TurnEvents events={game.lastTurnEvents ?? []} names={names} />
       {game.pendingDecision && (!viewer || game.pendingDecision.player === viewer) && (
         <DecisionPanel
           key={game.pendingDecision.id}

@@ -3,6 +3,7 @@ import type { PlayerId } from "@fourfold/game-engine/types";
 import type { CompletedRoundView } from "../../services/api";
 import { laneNames } from "../battlefield/Battlefield";
 import { Button } from "../ui/button";
+import { TurnEventList } from "./TurnEvents";
 
 const DEFAULT_NAMES: Record<PlayerId, string> = { player1: "Player One", player2: "Player Two" };
 
@@ -66,9 +67,7 @@ export function RoundSummary({ round, roundWins, matchOver = false, onContinue, 
       {round.events.length > 0 && (
         <details className="summary-events">
           <summary>What happened on the final turn</summary>
-          {round.events.map((event, index) => (
-            <p key={`${event.turn}-${index}`}>{event.message}</p>
-          ))}
+          <TurnEventList events={round.events} names={names} />
         </details>
       )}
 
