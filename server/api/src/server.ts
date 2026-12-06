@@ -1,8 +1,19 @@
 import app from "./app.js";
+import { sweepMatches } from "./services/matchService.js";
+import { sweepLobbies } from "./services/onlineService.js";
+
+/** Matches and lobbies live in memory: drop old ones every 5 minutes. */
+const SWEEP_INTERVAL_MS = 5 * 60_000;
 
 const start = async () => {
     try {
         const port = Number(process.env.PORT) || 3000;
+
+        setInterval(() => {
+            const matches = sweepMatches();
+            const lobbies = sweepLobbies();
+            if (matches || lobbies) app.log.info({ matches, lobbies }, "removed old matches and lobbies");
+        }, SWEEP_INTERVAL_MS).unref();
 
         await app.listen({
             port,

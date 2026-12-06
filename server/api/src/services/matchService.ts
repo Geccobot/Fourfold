@@ -47,6 +47,8 @@ interface StoredMatch {
     id: string;
     state: MatchState;
     createdAt: Date;
+    /** Last time anyone looked at or acted in this match (ms since epoch). */
+    lastActivity: number;
     players: Record<PlayerId, PlayerInfo>;
     /**
      * Set for online (two-device) matches. Each request must then carry a
@@ -78,7 +80,7 @@ export function touchSeat(match: StoredMatch, player: PlayerId, now = Date.now()
  * to the opponent; a finished one is left as it is.
  */
 export function leaveMatchService(matchId: string, player: PlayerId) {
-    const match = matches.get(matchId);
+    const match = findMatch(matchId);
 
     if (!match) throw new Error("Match not found.");
 
@@ -123,6 +125,43 @@ export function resolveSeat(
 
 const matches = new Map<string, StoredMatch>();
 
+/** Look a match up for a request, noting that it is still in use. */
+function findMatch(matchId: string, now = Date.now()): StoredMatch | undefined {
+    const match = matches.get(matchId);
+    if (match) match.lastActivity = now;
+    return match;
+}
+
+/** Whether a match is still stored (without counting as activity). */
+export function hasMatch(matchId: string): boolean {
+    return matches.has(matchId);
+}
+
+/** A finished match is kept this long so both players can see the result. */
+export const FINISHED_MATCH_TTL_MS = 30 * 60_000;
+/** A match nobody has touched for this long was abandoned. */
+export const IDLE_MATCH_TTL_MS = 2 * 60 * 60_000;
+
+/**
+ * Matches live in memory, so old ones must be dropped or the server slowly
+ * runs out of memory. Returns how many were removed.
+ */
+export function sweepMatches(now = Date.now()): number {
+    let removed = 0;
+
+    for (const [id, match] of matches) {
+        const idle = now - match.lastActivity;
+        const finished = match.state.status === "finished";
+
+        if (idle > IDLE_MATCH_TTL_MS || (finished && idle > FINISHED_MATCH_TTL_MS)) {
+            matches.delete(id);
+            removed++;
+        }
+    }
+
+    return removed;
+}
+
 export function createMatchService(input: CreateMatchInput) {
     const matchId = randomUUID();
 
@@ -142,6 +181,7 @@ export function createMatchService(input: CreateMatchInput) {
         id: matchId,
         state,
         createdAt: new Date(),
+        lastActivity: Date.now(),
         players: {
             player1: playerInfo("player1", input.players?.player1),
             player2: playerInfo("player2", input.players?.player2),
@@ -161,7 +201,7 @@ export function createMatchService(input: CreateMatchInput) {
 }
 
 export function getMatchService(matchId: string) {
-    return matches.get(matchId) ?? null;
+    return findMatch(matchId) ?? null;
 }
 
 /**
@@ -175,7 +215,7 @@ export function getMatchStateService(
     viewer: PlayerId | null = null,
     now = Date.now(),
 ) {
-    const match = matches.get(matchId);
+    const match = findMatch(matchId);
 
     if (!match) {
         return null;
@@ -306,7 +346,7 @@ export function getMatchStateService(
 }
 
 export function getCurrentMatchActor(matchId: string): PlayerId | null {
-    const match = matches.get(matchId);
+    const match = findMatch(matchId);
 
     if (!match) {
         return null;
@@ -319,7 +359,7 @@ export function passMatchService(
     matchId: string,
     player: PlayerId,
 ) {
-    const match = matches.get(matchId);
+    const match = findMatch(matchId);
 
     if (!match) {
         throw new Error("Match not found.");
@@ -337,7 +377,7 @@ export function playCardService(
     instanceId: string,
     targets: EffectTargets = {},
 ) {
-    const match = matches.get(matchId);
+    const match = findMatch(matchId);
 
     if (!match) {
         throw new Error("Match not found.");
@@ -360,7 +400,7 @@ export function submitDecisionService(
     decisionId: string,
     order: string[],
 ) {
-    const match = matches.get(matchId);
+    const match = findMatch(matchId);
 
     if (!match) {
         throw new Error("Match not found.");

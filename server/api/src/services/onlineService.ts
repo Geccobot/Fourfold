@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import type { PlayerId } from "@fourfold/game-engine/types";
-import { createMatchService, type PlayerInfoInput } from "./matchService.js";
+import { createMatchService, hasMatch, type PlayerInfoInput } from "./matchService.js";
 
 /**
  * Online (two-device) matches.
@@ -123,4 +123,25 @@ export function cancelLobby(rawCode: string, token: string | undefined) {
     if (lobby.matchId) throw new OnlineError("The game has already started.", 409);
 
     lobbies.delete(lobby.code);
+}
+
+/** A game nobody joins within this time is dropped and its code freed. */
+export const UNJOINED_LOBBY_TTL_MS = 60 * 60_000;
+
+/** Drop lobbies nobody joined, and lobbies whose match is gone. Returns how many. */
+export function sweepLobbies(now = Date.now()): number {
+    let removed = 0;
+
+    for (const [code, lobby] of lobbies) {
+        const stale = lobby.matchId
+            ? !hasMatch(lobby.matchId)
+            : now - lobby.createdAt.getTime() > UNJOINED_LOBBY_TTL_MS;
+
+        if (stale) {
+            lobbies.delete(code);
+            removed++;
+        }
+    }
+
+    return removed;
 }
