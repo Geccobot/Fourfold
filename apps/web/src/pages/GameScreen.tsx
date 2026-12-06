@@ -52,7 +52,8 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
 
   // Online, this device is one seat: the board is drawn from its side and it
   // only acts in its own windows. Locally both players share the screen.
-  const viewer = mode === "online" && online ? online.player : null;
+  // The server decides the seat from this tab's secret token; trust it first.
+  const viewer = mode === "online" && online ? (game.viewer ?? online.player) : null;
   const homePlayer = viewer ?? "player1";
   const awayPlayer = homePlayer === "player1" ? "player2" : "player1";
   const exitMatch = () => {
@@ -78,17 +79,20 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
 
     return (
       <main className="game-screen">
-        <section className="match-result">
+        <section className={`match-result${youLost ? " is-defeat" : ""}`}>
           <p className="eyebrow"><Trophy size={14} /> MATCH COMPLETE</p>
           <h1>
             {youWon
               ? "Victory!"
               : youLost
-                ? `${names[game.winner!]} wins`
+                ? "Defeat"
                 : game.winner
                   ? `${names[game.winner]} wins!`
                   : "Match drawn"}
           </h1>
+          {youLost && game.endReason !== "forfeit" && (
+            <p className="match-result-note">{names[game.winner!]} wins the match.</p>
+          )}
           {game.endReason === "forfeit" && game.winner && (
             <p className="match-result-note">
               {viewer === game.winner

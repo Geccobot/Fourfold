@@ -592,3 +592,7 @@ a { color: inherit; text-decoration: none; }
 .opponent-away { display: flex; align-items: flex-start; gap: 10px; margin: 0 auto 14px; max-width: 720px; padding: 10px 14px; border: 1px solid rgba(214,120,96,.45); border-radius: 10px; background: rgba(214,120,96,.1); color: #e8c3b6; font-size: 13px; line-height: 1.45; }
 .opponent-away svg { flex: none; margin-top: 2px; color: #e3a08c; }
 .match-result-note { margin: -6px 0 18px; color: var(--muted, #a59c8c); font-size: 14px; text-align: center; }
+
+/* ---------- Defeat (online, the losing device) ---------- */
+.match-result.is-defeat h1 { color: #c9b8b0; }
+.match-result.is-defeat .eyebrow { color: #b39a90; }
