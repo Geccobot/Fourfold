@@ -1,6 +1,8 @@
 import { ArrowDown, ArrowLeftRight, Check, Hand } from "lucide-react";
 import type { GameState, PlayerId } from "@fourfold/game-engine/types";
 import { getCurrentActor } from "@fourfold/game-engine";
+import type { TurnTimerInfo } from "../../lib/turnTimer";
+import { TurnClock } from "./TurnClock";
 
 const phaseNames: Record<GameState["phase"], string> = {
   "primary-action": "Opening move",
@@ -19,9 +21,13 @@ interface TurnIndicatorProps {
   viewer?: PlayerId | null;
   /** Display names (the players' chosen names). Defaults to Player One / Player Two. */
   names?: Record<PlayerId, string>;
+  /** Time limit on the current move, if the server set one. */
+  timer?: TurnTimerInfo | null;
+  /** Called when the current move's time runs out. */
+  onTimeUp?: () => void;
 }
 
-export function TurnIndicator({ game, onPass, passDisabled = false, viewer = null, names }: TurnIndicatorProps) {
+export function TurnIndicator({ game, onPass, passDisabled = false, viewer = null, names, timer = null, onTimeUp = () => undefined }: TurnIndicatorProps) {
   const actor = getCurrentActor(game);
   const myTurn = !viewer || actor === viewer;
   const nameOf = (player: PlayerId) => names?.[player] ?? getPlayerLabel(player);
@@ -49,6 +55,7 @@ export function TurnIndicator({ game, onPass, passDisabled = false, viewer = nul
           </strong>
         </div>
       </div>
+      {timer && <TurnClock timer={timer} onTimeUp={onTimeUp} />}
       <div className="turn-context">
         <ArrowLeftRight size={15} />
         <span>{activePlayerName} opened this turn</span>

@@ -479,3 +479,53 @@ describe("online matches", () => {
     expect(sessionStorage.getItem("fourfold-online-seat")).toBeNull();
   });
 });
+
+describe("turn timer", () => {
+  const timer = (deadline: number, serverNow: number) => ({ deadline, limitMs: 45_000, serverNow });
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+    useGameStore.setState(useGameStore.getInitialState(), true);
+  });
+
+  it("fetches a local match again when time runs out, showing the server's pass", async () => {
+    await startMatchWith("ember-knight", false);
+    const passed = { ...makeState("ember-knight", false), phase: "first-response", turnTimer: timer(2, 1) };
+    vi.mocked(api.fetchMatchState).mockResolvedValue(passed as never);
+
+    await useGameStore.getState().refreshMatch();
+
+    expect(api.fetchMatchState).toHaveBeenLastCalledWith("m1");
+    expect(useGameStore.getState().game?.phase).toBe("first-response");
+  });
+
+  it("drops a half-chosen target once time runs out and a new move begins", async () => {
+    await startMatchWith("ember-knight", true);
+    useGameStore.getState().selectCard("p1-card-1");
+    await useGameStore.getState().playSelectedCard(0);
+    expect(useGameStore.getState().pendingPlay).not.toBeNull();
+
+    vi.mocked(api.fetchMatchState).mockResolvedValue({
+      ...makeState("ember-knight", true),
+      phase: "first-response",
+      turnTimer: timer(90_000, 45_000),
+    } as never);
+    await useGameStore.getState().refreshMatch();
+
+    expect(useGameStore.getState().pendingPlay).toBeNull();
+  });
+
+  it("does not redraw the screen when only the server clock changed", async () => {
+    await startMatchWith("ember-knight", false);
+    const first = { ...makeState("ember-knight", false), turnTimer: timer(45_000, 1_000) };
+    vi.mocked(api.fetchMatchState).mockResolvedValue(first as never);
+    await useGameStore.getState().refreshMatch();
+    const shown = useGameStore.getState().game;
+
+    vi.mocked(api.fetchMatchState).mockResolvedValue({ ...first, turnTimer: timer(45_000, 2_500) } as never);
+    await useGameStore.getState().refreshMatch();
+
+    expect(useGameStore.getState().game).toBe(shown);
+  });
+});
