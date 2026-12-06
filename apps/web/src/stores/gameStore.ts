@@ -58,6 +58,13 @@ function convertHand(
 export type HandCard = ReturnType<typeof convertHand>[number];
 
 /** The player whose action window is open (the responder during first-response). */
+/** Same match state, ignoring the server clock that every answer carries. */
+function sameState(a: MatchStateResponse, b: MatchStateResponse): boolean {
+  const strip = (state: MatchStateResponse) =>
+    JSON.stringify({ ...state, turnTimer: state.turnTimer && { ...state.turnTimer, serverNow: 0 } });
+  return strip(a) === strip(b);
+}
+
 function getActingPlayer(game: MatchStateResponse): PlayerId {
   return game.phase === "first-response"
     ? game.activePlayer === "player1"
@@ -157,6 +164,8 @@ interface GameStore {
   setOnlineName: (name: string) => void;
   /** Fetch the latest online state: whether an opponent joined, or their moves. */
   refreshOnline: () => Promise<void>;
+  /** Fetch the latest match state (local or online), e.g. when a move's time runs out. */
+  refreshMatch: () => Promise<void>;
   /** Pick up this tab's online seat after a page refresh. */
   resumeOnline: () => Promise<void>;
   /**
@@ -205,7 +214,10 @@ export const useGameStore = create<GameStore>()(
 
       /** Store a fresh server state, and flag a round summary if a round just ended. */
       function applyServerState(updatedState: MatchStateResponse) {
-        const { game, cardCatalog, selectedCardId, roundSummary } = get();
+        const { game, cardCatalog, selectedCardId, roundSummary, pendingPlay } = get();
+        // A new move began (someone acted, or time ran out): any half-chosen
+        // target belongs to the old one.
+        const newMove = game?.turnTimer?.deadline !== updatedState.turnTimer?.deadline;
         const previousRounds = game?.completedRounds?.length ?? 0;
         const rounds = updatedState.completedRounds ?? [];
         const hands = {
@@ -226,7 +238,22 @@ export const useGameStore = create<GameStore>()(
               ? rounds[rounds.length - 1]
               : roundSummary,
           selectedCardId: stillHeld ? selectedCardId : null,
+          pendingPlay: newMove ? null : pendingPlay,
         });
+      }
+
+      /** Fetch the match and show it, unless nothing changed. */
+      async function syncMatchState(matchId: string, isStale: () => boolean) {
+        const state = await fetchMatchState(matchId);
+        const { game } = get();
+
+        if (isStale()) return;
+        // Nothing changed since the last look: leave the screen alone.
+        if (game && sameState(state, game)) return;
+        // A move of our own started meanwhile; its response is newer than this one.
+        if (get().loading) return;
+
+        applyServerState(state);
       }
 
       /** Seat this device in an online match and show the lobby or the board. */
@@ -456,8 +483,21 @@ export const useGameStore = create<GameStore>()(
         }
       },
 
+      refreshMatch: async () => {
+        const { mode, matchId, loading } = get();
+
+        if (mode === "online") return get().refreshOnline();
+        if (!matchId || loading) return;
+
+        try {
+          await syncMatchState(matchId, () => get().matchId !== matchId);
+        } catch (error) {
+          set({ message: errorMessage(error, "Could not refresh the match.") });
+        }
+      },
+
       refreshOnline: async () => {
-        const { online, mode, loading, game } = get();
+        const { online, mode, loading } = get();
 
         // Skip while this device's own request is in flight; it refreshes afterwards.
         if (mode !== "online" || !online || loading) return;
@@ -484,16 +524,7 @@ export const useGameStore = create<GameStore>()(
 
           if (!online.matchId) return;
 
-          const state = await fetchMatchState(online.matchId);
-
-          if (stale()) return;
-
-          // Nothing changed since the last look: leave the screen alone.
-          if (game && JSON.stringify(state) === JSON.stringify(game)) return;
-          // A move of our own started meanwhile; its response is newer than this poll.
-          if (get().loading) return;
-
-          applyServerState(state);
+          await syncMatchState(online.matchId, stale);
         } catch (error) {
           if (stale()) return;
           set({ message: errorMessage(error, "Lost contact with the online match.") });

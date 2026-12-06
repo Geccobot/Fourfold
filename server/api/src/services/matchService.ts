@@ -49,6 +49,8 @@ interface StoredMatch {
     createdAt: Date;
     /** Last time anyone looked at or acted in this match (ms since epoch). */
     lastActivity: number;
+    /** Whose move it is and when their clock started (see TURN_TIME_LIMIT_MS). */
+    window?: { key: string; startedAt: number };
     players: Record<PlayerId, PlayerInfo>;
     /**
      * Set for online (two-device) matches. Each request must then carry a
@@ -86,6 +88,7 @@ export function leaveMatchService(matchId: string, player: PlayerId) {
 
     match.left = { ...match.left, [player]: true };
     match.state = forfeitMatch(match.state, player);
+    syncWindow(match);
 
     return match;
 }
@@ -128,8 +131,85 @@ const matches = new Map<string, StoredMatch>();
 /** Look a match up for a request, noting that it is still in use. */
 function findMatch(matchId: string, now = Date.now()): StoredMatch | undefined {
     const match = matches.get(matchId);
-    if (match) match.lastActivity = now;
+    if (match) {
+        match.lastActivity = now;
+        applyTimeouts(match, now);
+    }
     return match;
+}
+
+// ---------- Turn timer ----------
+
+/**
+ * In online matches, each action window (play, response, final response) and
+ * each deck-reorder choice must be answered within this time (45 s, or TURN_TIME_LIMIT_SECONDS), or the server answers for the
+ * player: it passes, or keeps the deck order as it is.
+ */
+export const TURN_TIME_LIMIT_MS =
+    (Number(process.env.TURN_TIME_LIMIT_SECONDS) || 45) * 1000;
+
+/** Identifies whose move it is right now. When it changes, the clock restarts. */
+function windowKey(state: MatchState): string | null {
+    if (state.status === "finished") return null;
+
+    const { game } = state;
+    if (game.pendingDecision) return `decision:${game.pendingDecision.id}`;
+
+    const actor = getMatchActor(state);
+    return actor ? `${game.round}:${game.turn}:${game.phase}:${actor}` : null;
+}
+
+/**
+ * Start the clock when a new window opens (call after every change to the
+ * match). Only online matches are timed: players sharing a device can take
+ * their time.
+ */
+function syncWindow(match: StoredMatch, now = Date.now()) {
+    const key = match.seats ? windowKey(match.state) : null;
+
+    if (!key) {
+        match.window = undefined;
+    } else if (match.window?.key !== key) {
+        match.window = { key, startedAt: now };
+    }
+}
+
+/**
+ * Answer every window whose time ran out. Checked whenever the match is
+ * looked up, so nothing runs in the background. If nobody was around for a
+ * while, each window is timed from when the previous one ran out.
+ */
+export function applyTimeouts(match: StoredMatch, now = Date.now()) {
+    syncWindow(match, now);
+
+    for (let i = 0; i < 1000; i++) {
+        const window = match.window;
+        if (!window || now < window.startedAt + TURN_TIME_LIMIT_MS) return;
+
+        const ranOutAt = window.startedAt + TURN_TIME_LIMIT_MS;
+        const decision = match.state.game.pendingDecision;
+
+        try {
+            if (decision) {
+                match.state = submitMatchDecision(
+                    match.state,
+                    decision.player,
+                    decision.id,
+                    decision.cardInstanceIds,
+                );
+            } else {
+                const actor = getMatchActor(match.state);
+                if (!actor) return;
+                match.state = passMatchAction(match.state, actor);
+            }
+        } catch {
+            return; // never let the timer break a match
+        }
+
+        const key = windowKey(match.state);
+        if (key === window.key) return; // nothing moved on: stop rather than loop
+        match.window = key ? { key, startedAt: ranOutAt } : undefined;
+    }
 }
 
 /** Whether a match is still stored (without counting as activity). */
@@ -195,6 +275,7 @@ export function createMatchService(input: CreateMatchInput) {
             : {}),
     };
 
+    syncWindow(storedMatch);
     matches.set(matchId, storedMatch);
 
     return storedMatch;
@@ -215,7 +296,7 @@ export function getMatchStateService(
     viewer: PlayerId | null = null,
     now = Date.now(),
 ) {
-    const match = findMatch(matchId);
+    const match = findMatch(matchId, now);
 
     if (!match) {
         return null;
@@ -282,6 +363,15 @@ export function getMatchStateService(
         viewer,
         players: match.players,
         endReason: match.state.endReason ?? null,
+        // When the current player's time runs out. serverNow lets the client
+        // correct for its own clock being off.
+        turnTimer: match.window
+            ? {
+                deadline: match.window.startedAt + TURN_TIME_LIMIT_MS,
+                limitMs: TURN_TIME_LIMIT_MS,
+                serverNow: now,
+            }
+            : null,
         // Online only: whether each player is still here, so the other one
         // can be told when their opponent has gone quiet or left.
         presence: match.seats
@@ -366,6 +456,7 @@ export function passMatchService(
     }
 
     match.state = passMatchAction(match.state, player);
+    syncWindow(match);
 
     return match;
 }
@@ -390,6 +481,7 @@ export function playCardService(
         instanceId,
         targets,
     );
+    syncWindow(match);
 
     return match;
 }
@@ -412,6 +504,7 @@ export function submitDecisionService(
         decisionId,
         order,
     );
+    syncWindow(match);
 
     return match;
 }

@@ -231,6 +231,12 @@ export interface MatchStateResponse {
   endReason?: "round-victory" | "resource-exhaustion" | "mutual-exhaustion" | "forfeit" | null;
   /** Online only: whether each player is still connected, or chose to leave. */
   presence?: Record<PlayerId, { connected: boolean; left: boolean }> | null;
+  /**
+   * When the current move's time runs out (ms since epoch, server clock);
+   * then the server passes for that player. serverNow is the server's clock
+   * when it answered, to correct for this device's clock being off.
+   */
+  turnTimer?: { deadline: number; limitMs: number; serverNow: number } | null;
   modules: GameState["modules"];
   pendingActions: GameState["pendingActions"];
   lastTurnEvents: GameState["lastTurnEvents"];
