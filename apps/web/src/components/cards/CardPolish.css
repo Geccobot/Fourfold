@@ -1,0 +1,663 @@
+/* ========================================
+   FOURFOLD — SHARED CARD DESIGN
+   ======================================== */
+
+.ff-card-shell {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+.ff-card.creature-card {
+  --ff-card-color: #c6a56c;
+  --ff-card-dark: #30291a;
+
+  position: relative;
+  isolation: isolate;
+
+  display: flex;
+  flex-direction: column;
+
+  box-sizing: border-box;
+
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  max-width: none;
+
+  padding: 5px;
+
+  border: 1px solid var(--ff-card-color);
+  border-radius: 3px;
+
+  background: linear-gradient(
+    160deg,
+    #25262a,
+    #111318 60%
+  );
+
+  color: #e5dfd3;
+
+  text-align: left;
+  white-space: normal;
+
+  cursor: pointer;
+
+  overflow: hidden;
+
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+/* Elemental identity */
+
+.ff-card.element-fire {
+  --ff-card-color: #d27a50;
+  --ff-card-dark: #301c16;
+}
+
+.ff-card.element-water {
+  --ff-card-color: #78a9cf;
+  --ff-card-dark: #152936;
+}
+
+.ff-card.element-wind {
+  --ff-card-color: #a3c3a7;
+  --ff-card-dark: #1c2d25;
+}
+
+.ff-card.element-earth {
+  --ff-card-color: #d1b373;
+  --ff-card-dark: #30291a;
+}
+
+/* Card type distinction */
+
+.ff-card.ff-card-type-spell {
+  border-style: dashed;
+}
+
+.ff-card.ff-card-type-support {
+  border-style: double;
+  border-width: 3px;
+}
+
+.ff-card:hover {
+  box-shadow:
+    0 0 15px color-mix(
+      in srgb,
+      var(--ff-card-color) 20%,
+      transparent
+    );
+}
+
+.ff-card.is-selected {
+  border-color: #f1dfb0;
+
+  box-shadow:
+    0 0 0 2px #c6a56c,
+    0 0 24px rgba(198, 165, 108, 0.3);
+}
+
+.ff-card:focus-visible {
+  outline: 2px solid #f1dfb0;
+  outline-offset: 3px;
+}
+
+/* ========================================
+   ART AREA
+   ======================================== */
+
+.ff-card .ff-card-art {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 100%;
+  height: 145px;
+  min-height: 145px;
+
+  border: 1px solid color-mix(
+    in srgb,
+    var(--ff-card-color) 40%,
+    transparent
+  );
+
+  background: radial-gradient(
+    ellipse at center,
+    var(--ff-card-dark),
+    #0c0e11
+  );
+
+  color: var(--ff-card-color);
+
+  overflow: hidden;
+}
+
+.ff-card-art-ring {
+  position: absolute;
+
+  width: 100px;
+  height: 100px;
+
+  border: 1px dashed var(--ff-card-color);
+  border-radius: 50%;
+
+  opacity: 0.35;
+
+  pointer-events: none;
+}
+
+.ff-card-art-diamond {
+  position: absolute;
+
+  width: 65px;
+  height: 65px;
+
+  border: 1px solid var(--ff-card-color);
+
+  opacity: 0.3;
+
+  transform: rotate(45deg);
+
+  pointer-events: none;
+}
+
+.ff-card .card-art-glyph {
+  position: relative;
+
+  color: var(--ff-card-color);
+
+  font-size: 3.5rem;
+  line-height: 1;
+
+  text-shadow:
+    0 0 24px color-mix(
+      in srgb,
+      var(--ff-card-color) 35%,
+      transparent
+    );
+}
+
+/* Score badge */
+
+.ff-card .ff-card-score {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 34px;
+  height: 40px;
+
+  border: 1px solid var(--ff-card-color);
+  border-radius: 2px 2px 12px 12px;
+
+  background: #090b0e;
+
+  color: #f1dfb0;
+
+  font-family: Georgia, serif;
+  font-size: 1.3rem;
+  font-weight: 600;
+
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========================================
+   CARD TEXT
+   ======================================== */
+
+.ff-card .ff-card-copy {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+
+  width: 100%;
+  min-width: 0;
+
+  box-sizing: border-box;
+
+  padding: 14px 9px 6px;
+
+  gap: 8px;
+}
+
+.ff-card .ff-card-name {
+  display: block;
+
+  min-height: 2.5em;
+
+  color: #f1dfb0;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.05rem;
+  font-weight: 500;
+
+  line-height: 1.25;
+  text-align: center;
+
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  overflow: visible;
+  text-overflow: unset;
+
+  -webkit-line-clamp: unset;
+}
+
+.ff-card .ff-card-element {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-wrap: wrap;
+
+  gap: 6px;
+
+  color: var(--ff-card-color);
+
+  font-size: 0.68rem;
+  font-weight: 600;
+
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ff-card-divider {
+  display: block;
+
+  width: 80%;
+  height: 1px;
+
+  margin: 3px auto;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--ff-card-color),
+    transparent
+  );
+
+  opacity: 0.5;
+}
+
+/* Dedicated effect panel */
+
+.ff-card .ff-card-description {
+  display: block;
+
+  flex: 1;
+
+  box-sizing: border-box;
+
+  min-height: 90px;
+  max-height: none;
+
+  padding: 11px;
+
+  border: 1px solid color-mix(
+    in srgb,
+    var(--ff-card-color) 25%,
+    transparent
+  );
+
+  background: #0c0e11;
+
+  color: #e5dfd3;
+
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 400;
+
+  line-height: 1.55;
+
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  overflow: visible;
+  text-overflow: unset;
+
+  -webkit-line-clamp: unset;
+}
+
+.ff-card-keyword {
+  color: #e5cd99;
+  font-weight: 600;
+}
+
+.ff-card-ornament {
+  display: block;
+
+  margin-top: auto;
+
+  color: var(--ff-card-color);
+
+  font-size: 0.8rem;
+  text-align: center;
+
+  opacity: 0.65;
+}
+
+/* ========================================
+   INSPECT BUTTON
+   ======================================== */
+
+.ff-card-inspect-button {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 30px;
+  height: 30px;
+
+  padding: 0;
+
+  border: 1px solid #85704c;
+  border-radius: 2px;
+
+  background: rgba(9, 11, 14, 0.92);
+  color: #c6a56c;
+
+  cursor: pointer;
+
+  transition:
+    color 180ms ease,
+    border-color 180ms ease,
+    background 180ms ease;
+}
+
+.ff-card-inspect-button:hover {
+  border-color: #f1dfb0;
+
+  background: #30291e;
+  color: #f1dfb0;
+}
+
+.ff-card-inspect-button:focus-visible {
+  outline: 2px solid #f1dfb0;
+  outline-offset: 2px;
+}
+
+/* ========================================
+   COMPACT GAMEPLAY CARDS
+   ======================================== */
+
+.ff-card-shell-compact {
+  flex: 0 0 175px;
+
+  width: 175px;
+  min-width: 175px;
+
+  height: auto;
+}
+
+.ff-card.is-compact {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+}
+
+.ff-card.is-compact .ff-card-art {
+  height: 85px;
+  min-height: 85px;
+}
+
+.ff-card.is-compact .card-art-glyph {
+  font-size: 2.3rem;
+}
+
+.ff-card.is-compact .ff-card-art-ring {
+  width: 65px;
+  height: 65px;
+}
+
+.ff-card.is-compact .ff-card-art-diamond {
+  width: 42px;
+  height: 42px;
+}
+
+.ff-card.is-compact .ff-card-score {
+  width: 27px;
+  height: 31px;
+
+  font-size: 1rem;
+}
+
+.ff-card.is-compact .ff-card-copy {
+  padding: 9px 5px 4px;
+  gap: 6px;
+}
+
+.ff-card.is-compact .ff-card-name {
+  min-height: 0;
+
+  font-size: 0.85rem;
+}
+
+.ff-card.is-compact .ff-card-element {
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+}
+
+.ff-card.is-compact .ff-card-description {
+  min-height: 0;
+
+  padding: 7px;
+
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.ff-card-shell-compact
+  .ff-card-inspect-button {
+  width: 26px;
+  height: 26px;
+}
+
+/* ========================================
+   CARD INSPECTION MODAL
+   ======================================== */
+
+.ff-card-inspection-dialog {
+  position: fixed;
+  inset: 0;
+
+  width: min(460px, calc(100vw - 24px));
+  max-width: none;
+
+  max-height: calc(100dvh - 24px);
+
+  box-sizing: border-box;
+
+  margin: auto;
+  padding: 22px;
+
+  border: none;
+
+  background: transparent;
+  color: #e5dfd3;
+
+  overflow-y: auto;
+
+  scrollbar-width: thin;
+  scrollbar-color: #85704c #101216;
+}
+
+.ff-card-inspection-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.85);
+
+  backdrop-filter: blur(7px);
+}
+
+.ff-card-inspection-content {
+  position: relative;
+
+  width: 100%;
+
+  padding-top: 20px;
+}
+
+.ff-inspection-close {
+  position: absolute;
+  top: 0;
+  right: -10px;
+  z-index: 10;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 38px;
+  height: 38px;
+
+  padding: 0;
+
+  border: 1px solid #c6a56c;
+  border-radius: 2px;
+
+  background: #14161a;
+  color: #e5cd99;
+
+  cursor: pointer;
+}
+
+.ff-inspection-close:hover {
+  background: #392f20;
+  color: #f1dfb0;
+}
+
+.ff-card.ff-card-inspected {
+  height: auto;
+
+  padding: 8px;
+
+  cursor: default;
+
+  box-shadow:
+    0 0 35px color-mix(
+      in srgb,
+      var(--ff-card-color) 15%,
+      transparent
+    );
+}
+
+.ff-card-inspected .ff-card-art {
+  height: 210px;
+  min-height: 210px;
+}
+
+.ff-card-inspected .card-art-glyph {
+  font-size: 5rem;
+}
+
+.ff-card-inspected .ff-card-art-ring {
+  width: 150px;
+  height: 150px;
+}
+
+.ff-card-inspected .ff-card-art-diamond {
+  width: 100px;
+  height: 100px;
+}
+
+.ff-card-inspected .ff-card-score {
+  width: 48px;
+  height: 56px;
+
+  font-size: 1.8rem;
+}
+
+.ff-card-inspected .ff-card-copy {
+  padding: 20px 12px 10px;
+  gap: 12px;
+}
+
+.ff-card-inspected .ff-card-name {
+  min-height: 0;
+
+  font-size: 1.6rem;
+  line-height: 1.3;
+}
+
+.ff-card-inspected .ff-card-element {
+  font-size: 0.8rem;
+}
+
+.ff-card-inspected .ff-card-description {
+  min-height: 100px;
+
+  padding: 18px;
+
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.ff-inspection-hint {
+  margin: 18px 0 0;
+
+  color: #a99a80;
+
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+/* ========================================
+   RESPONSIVE
+   ======================================== */
+
+@media (max-width: 480px) {
+  .ff-card-inspection-dialog {
+    padding: 14px;
+  }
+
+  .ff-card-inspected .ff-card-art {
+    height: 155px;
+    min-height: 155px;
+  }
+
+  .ff-card-inspected .ff-card-name {
+    font-size: 1.35rem;
+  }
+
+  .ff-card-inspected .ff-card-description {
+    padding: 14px;
+
+    font-size: 1rem;
+  }
+
+  .ff-card-shell-compact {
+    flex-basis: 155px;
+
+    width: 155px;
+    min-width: 155px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-card,
+  .ff-card-inspect-button {
+    transition: none;
+  }
+}
