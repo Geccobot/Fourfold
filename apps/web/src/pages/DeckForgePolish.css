@@ -1,0 +1,1106 @@
+/* ========================================
+   FOURFOLD — DECK FORGE
+   ======================================== */
+
+.ff-deck-forge {
+  min-height: 100vh;
+  min-height: 100dvh;
+
+  padding-bottom: 90px;
+
+  background:
+    radial-gradient(
+      ellipse at 30% 0%,
+      rgba(168, 138, 83, 0.07),
+      transparent 45%
+    ),
+    #090b0e;
+
+  color: #d7c8ae;
+}
+
+/* Header */
+
+.ff-forge-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 16px;
+
+  padding: 24px 32px;
+
+  border-bottom:
+    1px solid rgba(198, 165, 108, 0.15);
+}
+
+.ff-forge-brand {
+  color: #e5cd99;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.15rem;
+
+  letter-spacing: 0.3em;
+}
+
+.ff-forge-saved {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  color: #a99a80;
+
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ff-forge-saved > span {
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+  background: #a3c3a7;
+
+  box-shadow:
+    0 0 8px rgba(163, 195, 167, 0.4);
+}
+
+/* Main layout */
+
+.ff-deck-forge .ff-forge-layout {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr) 340px;
+
+  align-items: start;
+
+  gap: 28px;
+
+  width: 100%;
+  max-width: 1600px;
+
+  box-sizing: border-box;
+
+  margin: 0 auto;
+  padding: 32px;
+}
+
+.ff-forge-main {
+  min-width: 0;
+}
+
+.ff-forge-heading {
+  margin-bottom: 28px;
+}
+
+.ff-forge-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  margin: 0 0 10px;
+
+  color: #c6a56c;
+
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.ff-forge-heading h1 {
+  margin: 0;
+
+  color: #e5cd99;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 400;
+}
+
+.ff-forge-heading > p:last-child {
+  color: #a99a80;
+  font-size: 0.85rem;
+}
+
+.ff-forge-tabs {
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: 12px;
+
+  margin-bottom: 22px;
+}
+
+.ff-forge-starters {
+  margin-bottom: 22px;
+}
+
+/* ========================================
+   FILTER TOOLBAR
+   ======================================== */
+
+.ff-deck-filters {
+  margin-bottom: 26px;
+  padding: 24px;
+}
+
+.ff-filter-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  margin-bottom: 18px;
+
+  color: #d8bd87;
+
+  font-size: 0.8rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.ff-filter-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  min-height: 46px;
+
+  padding: 0 14px;
+
+  border: 1px solid #534a39;
+
+  background: #0c0e11;
+  color: #a88a53;
+
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.ff-filter-search:focus-within {
+  border-color: #c6a56c;
+
+  box-shadow:
+    0 0 14px rgba(198, 165, 108, 0.08);
+}
+
+.ff-filter-search input {
+  flex: 1;
+
+  width: 100%;
+  min-width: 0;
+
+  padding: 12px 0;
+
+  border: none;
+  outline: none;
+
+  background: transparent;
+  color: #e5dfd3;
+
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.ff-filter-search input::placeholder {
+  color: #80786b;
+}
+
+.ff-filter-search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.ff-filter-search-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 4px;
+
+  border: none;
+  background: transparent;
+
+  color: #a99a80;
+  cursor: pointer;
+}
+
+.ff-filter-search-clear:hover {
+  color: #f1dfb0;
+}
+
+.ff-filter-group {
+  margin-top: 20px;
+}
+
+.ff-filter-label {
+  display: block;
+
+  margin-bottom: 10px;
+
+  color: #a99a80;
+
+  font-size: 0.65rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.ff-filter-options {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 8px;
+}
+
+/* Element colors */
+
+.ff-filter-element-all {
+  --ff-filter-accent: #c6a56c;
+}
+
+.ff-filter-element-fire {
+  --ff-filter-accent: #d27a50;
+}
+
+.ff-filter-element-water {
+  --ff-filter-accent: #78a9cf;
+}
+
+.ff-filter-element-wind {
+  --ff-filter-accent: #a3c3a7;
+}
+
+.ff-filter-element-earth {
+  --ff-filter-accent: #d1b373;
+}
+
+/* Filter buttons */
+
+.ff-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+
+  min-height: 36px;
+
+  padding: 9px 16px;
+
+  border: 1px solid #403729;
+  border-radius: 2px;
+
+  background: #101216;
+
+  color: var(
+    --ff-filter-accent,
+    #b8ab94
+  );
+
+  font-family: inherit;
+  font-size: 0.72rem;
+
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+
+  cursor: pointer;
+
+  transition:
+    border-color 180ms ease,
+    background 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.ff-filter-chip > span {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.ff-filter-chip:hover {
+  border-color:
+    var(--ff-filter-accent, #c6a56c);
+
+  transform: translateY(-1px);
+}
+
+.ff-filter-chip.is-active {
+  border-color:
+    var(--ff-filter-accent, #c6a56c);
+
+  background: color-mix(
+    in srgb,
+    var(--ff-filter-accent, #c6a56c) 14%,
+    #101216
+  );
+
+  color:
+    var(--ff-filter-accent, #f1dfb0);
+
+  box-shadow: inset 0 0 14px
+    rgba(198, 165, 108, 0.05);
+}
+
+.ff-filter-chip:active {
+  transform: scale(0.97);
+}
+
+.ff-filter-chip:focus-visible {
+  outline: 1px solid #f1dfb0;
+  outline-offset: 3px;
+}
+
+/* Filter footer */
+
+.ff-filter-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  flex-wrap: wrap;
+
+  gap: 16px;
+
+  margin-top: 22px;
+  padding-top: 18px;
+
+  border-top:
+    1px solid rgba(198, 165, 108, 0.15);
+}
+
+.ff-filter-results {
+  color: #a99a80;
+
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ff-filter-footer-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 12px;
+}
+
+.ff-filter-sort {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+}
+
+.ff-filter-sort > span {
+  color: #a99a80;
+
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.ff-filter-sort select {
+  min-height: 36px;
+
+  padding: 8px 12px;
+
+  border: 1px solid #534a39;
+  border-radius: 2px;
+
+  background: #101216;
+  color: #d7c8ae;
+
+  font-family: inherit;
+  font-size: 0.75rem;
+
+  cursor: pointer;
+}
+
+/* ========================================
+   CARD CATALOG
+   ======================================== */
+
+.ff-deck-forge .ff-forge-catalog {
+  display: grid;
+
+  grid-template-columns:
+    repeat(auto-fill, minmax(180px, 1fr));
+
+  align-items: stretch;
+
+  gap: 18px;
+}
+
+.ff-forge-card {
+  --ff-card-accent: #c6a56c;
+
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+
+  padding: 7px;
+
+  border: 1px solid #403729;
+  border-radius: 3px;
+
+  background: #14161a;
+
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.ff-forge-card-fire {
+  --ff-card-accent: #d27a50;
+}
+
+.ff-forge-card-water {
+  --ff-card-accent: #78a9cf;
+}
+
+.ff-forge-card-wind {
+  --ff-card-accent: #a3c3a7;
+}
+
+.ff-forge-card-earth {
+  --ff-card-accent: #d1b373;
+}
+
+.ff-forge-card:hover {
+  border-color: var(--ff-card-accent);
+
+  transform: translateY(-3px);
+
+  box-shadow:
+    0 6px 22px rgba(0, 0, 0, 0.25),
+    0 0 12px color-mix(
+      in srgb,
+      var(--ff-card-accent) 12%,
+      transparent
+    );
+}
+
+.ff-forge-card.catalog-card-added {
+  border-color: var(--ff-card-accent);
+}
+
+.ff-forge-card-display {
+  position: relative;
+
+  flex: 1;
+  min-width: 0;
+}
+
+.ff-forge-card-display > .creature-card {
+  width: 100%;
+  height: 100%;
+}
+
+.ff-card-quantity {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+
+  padding: 4px 8px;
+
+  border: 1px solid var(--ff-card-accent);
+
+  background: #090b0e;
+  color: var(--ff-card-accent);
+
+  font-size: 0.65rem;
+  font-weight: 600;
+
+  pointer-events: none;
+}
+
+.ff-forge-card-actions {
+  display: flex;
+
+  gap: 6px;
+
+  margin-top: 8px;
+}
+
+.ff-forge-card-actions > .ff-game-button {
+  min-width: 0;
+  padding: 10px 20px;
+
+  letter-spacing: 0.08em;
+}
+
+.ff-forge-card-actions > .ff-card-remove {
+  flex: 0 0 42px;
+
+  padding: 8px;
+}
+
+.ff-card-remove .ff-game-button-diamond {
+  display: none;
+}
+
+/* ========================================
+   DECK SUMMARY
+   ======================================== */
+
+.ff-deck-forge .ff-forge-sidebar {
+  position: sticky;
+  top: 24px;
+
+  min-width: 0;
+  width: 100%;
+}
+
+.ff-forge-summary {
+  padding: 24px;
+}
+
+.ff-forge-summary .ff-game-panel-header h2 {
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}
+
+.ff-forge-count {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+
+  gap: 8px;
+
+  margin-top: 24px;
+}
+
+.ff-forge-count > strong {
+  color: #e5cd99;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 2.7rem;
+  font-weight: 400;
+}
+
+.ff-forge-count > span {
+  color: #a99a80;
+
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ff-forge-progress {
+  height: 4px;
+
+  margin: 14px 0 24px;
+
+  background: #29261f;
+
+  overflow: hidden;
+}
+
+.ff-forge-progress-fill {
+  height: 100%;
+
+  background: linear-gradient(
+    90deg,
+    #927445,
+    #e5cd99
+  );
+
+  transition: width 250ms ease;
+}
+
+.ff-forge-progress-fill.complete {
+  background: linear-gradient(
+    90deg,
+    #526e56,
+    #a3c3a7
+  );
+}
+
+.ff-forge-elements {
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: 8px;
+
+  margin-bottom: 22px;
+}
+
+.ff-forge-element {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 8px;
+
+  padding: 12px;
+
+  border: 1px solid #403729;
+
+  background: #101216;
+
+  color: var(--ff-filter-accent);
+
+  font-size: 0.75rem;
+}
+
+.ff-forge-element > strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Deck list */
+
+.ff-forge-deck-list {
+  max-height: 340px;
+
+  overflow-y: auto;
+
+  border-top: 1px solid #403729;
+  border-bottom: 1px solid #403729;
+
+  scrollbar-width: thin;
+  scrollbar-color: #6c5b40 #101216;
+}
+
+.ff-forge-list-item {
+  display: flex;
+  align-items: center;
+
+  gap: 9px;
+
+  padding: 10px 2px;
+
+  border-bottom:
+    1px solid rgba(198, 165, 108, 0.08);
+}
+
+.ff-forge-list-item:last-child {
+  border-bottom: none;
+}
+
+.ff-forge-list-dot {
+  flex-shrink: 0;
+
+  width: 6px;
+  height: 6px;
+
+  background: var(--ff-filter-accent);
+
+  transform: rotate(45deg);
+}
+
+.ff-forge-list-name {
+  flex: 1;
+
+  min-width: 0;
+
+  color: #d7c8ae;
+
+  font-size: 0.72rem;
+  line-height: 1.4;
+
+  overflow-wrap: anywhere;
+}
+
+.ff-forge-list-quantity {
+  color: #c6a56c;
+
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ff-forge-list-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 24px;
+  height: 24px;
+
+  padding: 0;
+
+  border: 1px solid #403729;
+
+  background: transparent;
+  color: #a99a80;
+
+  cursor: pointer;
+}
+
+.ff-forge-list-remove:hover {
+  border-color: #b96850;
+  color: #efb6a0;
+}
+
+.ff-forge-list-empty {
+  padding: 20px 0;
+
+  color: #a99a80;
+
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* Deck actions */
+
+.ff-forge-requirement {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+
+  margin: 20px 0;
+
+  color: #c6a56c;
+
+  font-size: 0.75rem;
+}
+
+.ff-forge-requirement.complete {
+  color: #a3c3a7;
+}
+
+.ff-forge-summary-actions {
+  display: flex;
+  flex-direction: column;
+
+  gap: 10px;
+}
+
+.ff-forge-summary-actions .ff-game-button {
+  min-width: 0;
+
+  padding-left: 25px;
+  padding-right: 25px;
+
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+}
+
+.ff-forge-clear-confirm {
+  display: flex;
+  flex-direction: column;
+
+  gap: 10px;
+
+  padding: 12px;
+
+  border: 1px solid #79463b;
+
+  background: rgba(121, 70, 59, 0.08);
+}
+
+.ff-forge-clear-confirm > p {
+  margin: 0 0 6px;
+
+  color: #d9a08c;
+
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+/* Empty states */
+
+.ff-forge-empty {
+  text-align: center;
+}
+
+.ff-forge-empty .ff-game-panel-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 12px;
+
+  padding: 20px 0;
+
+  color: #a99a80;
+}
+
+.ff-forge-empty h3 {
+  margin: 0;
+
+  color: #e5cd99;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+}
+
+.ff-forge-empty p {
+  margin: 0;
+
+  font-size: 0.85rem;
+}
+
+.ff-forge-spinner {
+  width: 26px;
+  height: 26px;
+
+  border: 1px solid #403729;
+  border-top-color: #e5cd99;
+  border-radius: 50%;
+
+  animation: ff-forge-spin 1s linear infinite;
+}
+
+@keyframes ff-forge-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ========================================
+   RESPONSIVE
+   ======================================== */
+
+@media (max-width: 1100px) {
+  .ff-deck-forge .ff-forge-layout {
+    grid-template-columns:
+      minmax(0, 1fr) 290px;
+
+    gap: 20px;
+    padding: 24px;
+  }
+
+  .ff-forge-summary {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 800px) {
+  .ff-deck-forge .ff-forge-layout {
+    grid-template-columns: minmax(0, 1fr);
+
+    padding: 20px;
+  }
+
+  .ff-deck-forge .ff-forge-sidebar {
+    position: static;
+  }
+
+  .ff-forge-header {
+    padding: 20px;
+  }
+
+  .ff-forge-brand {
+    font-size: 0.85rem;
+  }
+
+  .ff-forge-saved {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .ff-deck-forge .ff-forge-layout {
+    padding: 14px;
+  }
+
+  .ff-deck-forge .ff-forge-catalog {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 10px;
+  }
+
+  .ff-deck-filters {
+    padding: 18px;
+  }
+
+  .ff-filter-chip {
+    padding: 8px 12px;
+  }
+
+  .ff-filter-footer-actions {
+    width: 100%;
+  }
+
+  .ff-forge-tabs .ff-game-button {
+    min-width: 0;
+
+    padding: 12px 22px;
+
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+  }
+
+  .ff-forge-card-actions > .ff-game-button {
+    padding: 10px 16px;
+  }
+
+  .ff-forge-card-actions > .ff-card-remove {
+    flex-basis: 34px;
+    padding: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-forge-card,
+  .ff-filter-chip,
+  .ff-forge-progress-fill {
+    transition: none;
+  }
+
+  .ff-forge-card:hover,
+  .ff-filter-chip:hover,
+  .ff-filter-chip:active {
+    transform: none;
+  }
+
+  .ff-forge-spinner {
+    animation: none;
+  }
+}
+
+/* ========================================
+   CATALOG DENSITY AND CARD READABILITY
+   ======================================== */
+
+.ff-catalog-view-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  flex-wrap: wrap;
+
+  gap: 12px;
+
+  margin: -6px 0 20px;
+}
+
+.ff-catalog-view-options > span {
+  color: #a99a80;
+
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.ff-catalog-view-buttons {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 8px;
+}
+
+.ff-deck-forge
+  .ff-forge-catalog.ff-catalog-comfortable {
+  grid-template-columns:
+    repeat(auto-fill, minmax(260px, 1fr));
+
+  gap: 20px;
+}
+
+.ff-deck-forge
+  .ff-forge-catalog.ff-catalog-compact {
+  grid-template-columns:
+    repeat(auto-fill, minmax(190px, 1fr));
+
+  gap: 14px;
+}
+
+.ff-catalog-compact .ff-card-art {
+  height: 110px;
+  min-height: 110px;
+}
+
+.ff-catalog-compact .ff-card-name {
+  font-size: 0.95rem;
+}
+
+.ff-catalog-compact .ff-card-description {
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.ff-forge-card-display {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+}
+
+.ff-forge-card-display > .ff-card-shell {
+  flex: 1;
+}
+
+/* Keep quantity badge away from the score. */
+
+.ff-forge-card-display .ff-card-quantity {
+  top: auto;
+  bottom: 8px;
+  right: 8px;
+}
+
+/* More readable revealed battlefield cards. */
+
+.game-screen .revealed-chip .chip-head {
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.game-screen .revealed-chip .chip-text {
+  display: block;
+
+  max-height: none;
+
+  color: #e5dfd3;
+
+  font-size: 0.8rem;
+  line-height: 1.45;
+
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  overflow: visible;
+
+  -webkit-line-clamp: unset;
+}
+
+.game-screen .hand-cards {
+  align-items: stretch;
+
+  gap: 12px;
+
+  overflow-x: auto;
+
+  padding-top: 10px;
+  padding-bottom: 12px;
+}
+
+@media (max-width: 600px) {
+  .ff-deck-forge
+    .ff-forge-catalog.ff-catalog-comfortable {
+    grid-template-columns:
+      repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  }
+
+  .ff-deck-forge
+    .ff-forge-catalog.ff-catalog-compact {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .ff-catalog-compact .ff-card-description {
+    font-size: 0.8rem;
+    padding: 8px;
+  }
+
+  .ff-catalog-view-buttons {
+    width: 100%;
+  }
+
+  .ff-catalog-view-buttons > button {
+    flex: 1;
+    min-width: 0;
+  }
+}

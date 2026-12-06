@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useId, useState } from "react";
+
 import {
   ArrowLeftRight,
   ChevronDown,
@@ -16,8 +17,17 @@ import {
   Undo2,
   type LucideIcon,
 } from "lucide-react";
-import type { PlayerId, ResolutionEvent } from "@fourfold/game-engine/types";
-import { eventKind, eventText, type EventIcon } from "../../lib/turnEvents";
+
+import type {
+  PlayerId,
+  ResolutionEvent,
+} from "@fourfold/game-engine/types";
+
+import {
+  eventKind,
+  eventText,
+  type EventIcon,
+} from "../../lib/turnEvents";
 
 const ICONS: Record<EventIcon, LucideIcon> = {
   reveal: Eye,
@@ -39,20 +49,42 @@ interface TurnEventListProps {
   names: Record<PlayerId, string>;
 }
 
-/** One line per effect, with an icon and colour for what kind of thing happened. */
-export function TurnEventList({ events, names }: TurnEventListProps) {
+export function TurnEventList({
+  events,
+  names,
+}: TurnEventListProps) {
   return (
     <ol className="turn-event-list">
       {events.map((event, index) => {
-        const { tone, icon } = eventKind(event.type);
+        const { tone, icon } = eventKind(
+          event.type,
+        );
+
         const Icon = ICONS[icon];
 
         return (
-          <li key={`${event.turn}-${index}`} className={`turn-event tone-${tone}`}>
-            <span className="turn-event-icon" aria-hidden="true">
-              <Icon size={12} />
+          <li
+            key={`${event.turn}-${index}`}
+            className={`turn-event tone-${tone}`}
+            data-event-icon={icon}
+          >
+            <span
+              className="turn-event-icon"
+              aria-hidden="true"
+            >
+              <Icon size={16} />
             </span>
-            <span>{eventText(event.message, names)}</span>
+
+            <span className="ff-log-event-message">
+              {eventText(event.message, names)}
+            </span>
+
+            <span
+              className="ff-log-event-index"
+              aria-hidden="true"
+            >
+              {String(index + 1).padStart(2, "0")}
+            </span>
           </li>
         );
       })}
@@ -70,35 +102,94 @@ function initiallyOpen(): boolean {
   }
 }
 
-/** The effects of the turn that just resolved. Can be folded away; the choice is remembered. */
-export function TurnEvents({ events, names }: TurnEventListProps) {
+export function TurnEvents({
+  events,
+  names,
+}: TurnEventListProps) {
   const [open, setOpen] = useState(initiallyOpen);
 
+  const contentId = useId();
+
   const toggle = () => {
-    setOpen((value) => {
-      try {
-        localStorage.setItem(OPEN_KEY, value ? "0" : "1");
-      } catch {
-        // Not remembered; it still toggles.
-      }
-      return !value;
-    });
+    const next = !open;
+
+    setOpen(next);
+
+    try {
+      localStorage.setItem(
+        OPEN_KEY,
+        next ? "1" : "0",
+      );
+    } catch {
+      // The log still toggles without storage.
+    }
   };
 
-  if (events.length === 0) return null;
-
   return (
-    <section className={`turn-events${open ? " is-open" : ""}`}>
-      <button type="button" className="turn-events-header" onClick={toggle} aria-expanded={open}>
-        <span className="eyebrow">
-          <ScrollText size={13} aria-hidden="true" /> Last turn&apos;s effects · Turn {events[0].turn}
+    <section
+      className={`turn-events${open ? " is-open" : ""}`}
+      aria-label="Battle log"
+    >
+      <button
+        type="button"
+        className="turn-events-header"
+        onClick={toggle}
+        aria-expanded={open}
+        aria-controls={contentId}
+      >
+        <span className="ff-log-heading">
+          <ScrollText
+            size={21}
+            aria-hidden="true"
+          />
+
+          <span className="ff-log-heading-copy">
+            <strong>Battle Log</strong>
+
+            <small>
+              {events.length > 0
+                ? `Turn ${events[0].turn}`
+                : "No resolved turns"}
+            </small>
+          </span>
         </span>
+
         <span className="turn-events-count">
-          {events.length} {events.length === 1 ? "effect" : "effects"}
-          <ChevronDown size={14} aria-hidden="true" />
+          {events.length}{" "}
+          {events.length === 1
+            ? "event"
+            : "events"}
+
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+          />
         </span>
       </button>
-      {open && <TurnEventList events={events} names={names} />}
+
+      <div
+        id={contentId}
+        className="ff-log-body"
+        hidden={!open}
+      >
+        {events.length > 0 ? (
+          <TurnEventList
+            events={events}
+            names={names}
+          />
+        ) : (
+          <p
+            style={{
+              color: "#a99a80",
+              fontSize: "0.85rem",
+              padding: "12px 4px",
+              margin: 0,
+            }}
+          >
+            No events yet.
+          </p>
+        )}
+      </div>
     </section>
   );
 }
