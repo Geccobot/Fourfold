@@ -142,11 +142,11 @@ function findMatch(matchId: string, now = Date.now()): StoredMatch | undefined {
 
 /**
  * In online matches, each action window (play, response, final response) and
- * each deck-reorder choice must be answered within this time (45 s, or TURN_TIME_LIMIT_SECONDS), or the server answers for the
+ * each deck-reorder choice must be answered within this time (25 s, or TURN_TIME_LIMIT_SECONDS), or the server answers for the
  * player: it passes, or keeps the deck order as it is.
  */
 export const TURN_TIME_LIMIT_MS =
-    (Number(process.env.TURN_TIME_LIMIT_SECONDS) || 45) * 1000;
+    (Number(process.env.TURN_TIME_LIMIT_SECONDS) || 25) * 1000;
 
 /** Identifies whose move it is right now. When it changes, the clock restarts. */
 function windowKey(state: MatchState): string | null {

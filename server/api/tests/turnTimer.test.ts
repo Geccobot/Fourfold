@@ -28,7 +28,7 @@ function start() {
 }
 
 describe("turn timer (online matches)", () => {
-  it("gives the player whose move it is 45 seconds", () => {
+  it("gives the player whose move it is 25 seconds", () => {
     const { id, startedAt } = start();
     const state = getMatchStateService(id, null, startedAt + 1000)!;
 
@@ -53,7 +53,7 @@ describe("turn timer (online matches)", () => {
 
   it("restarts the clock when a player acts", () => {
     const { id, match, active } = start();
-    match.window!.startedAt -= 40_000; // 5 seconds left
+    match.window!.startedAt -= TURN_TIME_LIMIT_MS - 5_000; // 5 seconds left
 
     passMatchService(id, active);
 
