@@ -28,3 +28,6 @@ npm-debug.log*
 # Operating system
 .DS_Store
 
+
+# Ableton analysis files
+*.asd
