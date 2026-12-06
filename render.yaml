@@ -1,0 +1,34 @@
+# Render Blueprint: one free web service that runs the game server and also
+# serves the built website, so the whole game lives at one address.
+# The Postgres database is hosted on Neon; paste its connection string as
+# DATABASE_URL when Render asks for it.
+services:
+  - type: web
+    name: fourfold
+    runtime: node
+    plan: free
+    branch: main
+    healthCheckPath: /health
+    buildCommand: |
+      set -e
+      npm ci --include=dev
+      npm run build
+      cd server/database
+      npm ci --include=dev
+      npx prisma generate
+      npm run build
+      cd ../api
+      npm ci --include=dev
+      npm run build
+    # Free services have no pre-deploy step, so database migrations run at start.
+    startCommand: cd server/database && npx prisma migrate deploy && cd ../api && npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # The website calls the API on its own address.
+      - key: VITE_API_BASE_URL
+        value: /
+      - key: DATABASE_URL
+        sync: false

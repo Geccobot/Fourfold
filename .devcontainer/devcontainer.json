@@ -1,0 +1,16 @@
+
+{
+  "name": "Four Fold",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/Fourfold",
+  "postCreateCommand": "npm install",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+		"esbenp.prettier-vscode"
+      ]
+    }
+  }
+}

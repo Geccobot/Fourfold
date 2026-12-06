@@ -1,0 +1,15 @@
+{
+  "name": "@fourfold/game-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/engine.ts",
+    "./types": "./src/types.ts",
+    "./cards": "./src/cards.ts",
+    "./match": "./src/match.ts",
+    "./deck": "./src/deck.ts",
+    "./registerAlpha": "./src/registerAlpha.ts",
+    "./starterDecks": "./src/starterDecks.ts"
+  }
+}

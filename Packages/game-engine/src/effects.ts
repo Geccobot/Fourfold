@@ -557,11 +557,15 @@ export function resolveEffects(
           }
 
           if (target.creature.revealed) {
+            // The reveal already happened when the card was played
+            // (see revealOnPlay in engine.ts); record it now that the
+            // revealing card is face up too.
             log({
               ...baseEvent,
-              type: "effect-fizzled",
+              type: "creature-revealed",
+              moduleId: target.module.id,
               message:
-                `${target.creature.name} was already revealed.`,
+                `${source.name} revealed ${target.creature.name} when it was played.`,
             });
             break;
           }

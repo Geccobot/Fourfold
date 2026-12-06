@@ -1,0 +1,35 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+  // Emit ".js" import paths so the compiled package runs under plain Node (ESM).
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Deck {
+  id    String    @id @default(cuid())
+  name  String    
+  cards DeckCard[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model DeckCard {
+  deckId    String
+  cardId    String
+  position  Int
+
+  deck  Deck  @relation(fields: [deckId], references: [id], onDelete: Cascade)
+
+  // A deck may hold up to 2 copies of a card, so a card is identified by its slot.
+  @@id([deckId, position])
+}
