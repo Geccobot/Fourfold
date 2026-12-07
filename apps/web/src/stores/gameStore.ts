@@ -29,6 +29,8 @@ import {
   type TargetValue,
 } from "../lib/targeting";
 
+import { audioManager } from "../lib/audio";
+
 function convertHand(
   hand: MatchStateResponse["hands"][PlayerId],
   cardCatalog: CardDefinition[],
@@ -310,6 +312,12 @@ export const useGameStore = create<GameStore>()(
             instanceId,
             ...(Object.keys(targets).length > 0 ? { targets } : {}),
           });
+
+          try {
+            audioManager.playSfx("playCard");
+          } catch (error) {
+            console.warn("Could not play card sound:", error);
+          }
 
           applyServerState(await fetchMatchState(matchId));
           set({ loading: false, message: successMessage });

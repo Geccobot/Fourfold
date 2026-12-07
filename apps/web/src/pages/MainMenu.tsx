@@ -1,7 +1,14 @@
-import { motion } from "framer-motion";
-import { ArrowDownRight, BookOpen, CircleHelp, Flame, Globe, Users, Waves } from "lucide-react";
-import { Button } from "../components/ui/button";
+import {
+  motion,
+  useReducedMotion,
+} from "framer-motion";
+
+import { FourfoldLogo } from "../components/FourfoldLogo";
+import { GameButton } from "../components/ui/GameButton";
 import { useTutorialStore } from "../components/tutorial/tutorialStore";
+import { FourfoldAtmosphere } from "./TitleScreen";
+
+import "./TitleScreen.css";
 
 interface MainMenuProps {
   onLocal: () => void;
@@ -9,48 +16,111 @@ interface MainMenuProps {
   onDecks: () => void;
 }
 
-export function MainMenu({ onLocal, onOnline, onDecks }: MainMenuProps) {
-  const openTutorial = useTutorialStore((state) => state.openTutorial);
+export function MainMenu({
+  onLocal,
+  onOnline,
+  onDecks,
+}: MainMenuProps) {
+  const openTutorial = useTutorialStore(
+    (state) => state.openTutorial,
+  );
+
+  const reduceMotion = useReducedMotion();
+
+  const menuItems = [
+    {
+      label: "Local Game",
+      action: onLocal,
+      primary: true,
+    },
+    {
+      label: "Online Game",
+      action: onOnline,
+      primary: false,
+    },
+    {
+      label: "Deck Forge",
+      action: onDecks,
+      primary: false,
+    },
+    {
+      label: "How to Play",
+      action: () => openTutorial(),
+      primary: false,
+    },
+  ];
 
   return (
-    <main className="home-screen">
-      <div className="home-glow home-glow-left" />
-      <div className="home-glow home-glow-right" />
-      <header className="site-header home-header">
-        <a className="brand" href="#" aria-label="Fourfold home">
-          <span className="brand-mark"><span>F</span></span>
-          <span className="brand-name">FOURFOLD<small>THE ELEMENTAL CONFLICT</small></span>
-        </a>
-        <div className="header-actions">
-          <Button variant="ghost" onClick={openTutorial}><CircleHelp size={16} /> How to play</Button>
-          <Button variant="ghost" onClick={onDecks}><BookOpen size={16} /> Deck forge</Button>
-        </div>
-      </header>
+    <main className="ff-screen ff-main-menu">
+      <FourfoldAtmosphere />
 
-      <motion.section className="hero" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-        <div className="hero-kicker"><span /> A TWO-PLAYER CARD GAME <span /></div>
-        <h1>Four elements.<br /><em>One</em> battlefield.</h1>
-        <p className="hero-intro">Outthink your rival. Commit your creatures in secret. Claim the lanes before the truth is revealed.</p>
-        <div className="hero-actions">
-          <Button className="hero-start" onClick={onLocal}><Users size={17} /> Local game</Button>
-          <Button className="hero-start" variant="secondary" onClick={onOnline}><Globe size={17} /> Online game</Button>
-          <Button variant="ghost" onClick={onDecks}>Build your decks <ArrowDownRight size={16} /></Button>
-        </div>
-        <p className="mode-hint">Local: two players share this device. Online: each player uses their own device.</p>
-        <div className="element-orbit" aria-hidden="true">
-          <span className="orbit-line" />
-          <span className="orbit-symbol orbit-fire"><Flame /></span>
-          <span className="orbit-symbol orbit-water"><Waves /></span>
-          <span className="orbit-symbol orbit-wind">⌁</span>
-          <span className="orbit-symbol orbit-earth">⬡</span>
-          <span className="orbit-core">✦</span>
-        </div>
-      </motion.section>
+      <div className="ff-menu-content">
+        <motion.div
+          initial={
+            reduceMotion
+              ? false
+              : {
+                  opacity: 0,
+                  y: 24,
+                  scale: 1.08,
+                }
+          }
+          animate={{
+            opacity: 1,
+            y: 0,
+            scale: 1,
+          }}
+          transition={{
+            duration: reduceMotion ? 0 : 0.7,
+            ease: "easeOut",
+          }}
+        >
+          <FourfoldLogo compact />
+        </motion.div>
 
-      <footer className="home-footer">
-        <span>THREE LANES · SIX MODULES · FOUR ELEMENTS</span>
-        <span>SAME DEVICE OR ACROSS THE TABLE</span>
-      </footer>
+        <nav
+          className="ff-menu-navigation"
+          aria-label="Main menu"
+        >
+          {menuItems.map((item, index) => (
+            <motion.div
+              key={item.label}
+              style={{ width: "100%" }}
+              initial={
+                reduceMotion
+                  ? false
+                  : {
+                      opacity: 0,
+                      y: 12,
+                    }
+              }
+              animate={{
+                opacity: 1,
+                y: 0,
+              }}
+              transition={{
+                delay: reduceMotion
+                  ? 0
+                  : 0.25 + index * 0.12,
+                duration: reduceMotion ? 0 : 0.4,
+              }}
+            >
+              <GameButton
+                variant={
+                  item.primary
+                    ? "primary"
+                    : "secondary"
+                }
+                size="large"
+                fullWidth
+                onClick={item.action}
+              >
+                {item.label}
+              </GameButton>
+            </motion.div>
+          ))}
+        </nav>
+      </div>
     </main>
   );
 }

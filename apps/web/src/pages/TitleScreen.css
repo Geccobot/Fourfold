@@ -1,0 +1,368 @@
+/* ========================================
+   Fourfold — Title and Main Menu
+   ======================================== */
+
+.ff-screen {
+  --ff-gold: #c6a56c;
+  --ff-gold-light: #f1dfb0;
+  --ff-gold-dark: #927445;
+  --ff-background: #090b0e;
+
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  padding: 40px 24px;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--ff-background);
+  color: #e5dfd3;
+}
+
+/* ========================================
+   Atmosphere
+   ======================================== */
+
+.ff-atmosphere {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.ff-ambient-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    rgba(136, 112, 74, 0.16) 0%,
+    rgba(136, 112, 74, 0.04) 35%,
+    transparent 70%
+  );
+  animation: ff-glow 10s ease-in-out infinite;
+}
+
+.ff-particle {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: var(--ff-gold);
+  box-shadow: 0 0 8px rgba(198, 165, 108, 0.35);
+  animation: ff-particle-drift 10s ease-in-out infinite;
+}
+
+@keyframes ff-glow {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes ff-particle-drift {
+  0%,
+  100% {
+    opacity: 0.12;
+    transform: translate(0, 10px);
+  }
+
+  50% {
+    opacity: 0.55;
+    transform: translate(12px, -25px);
+  }
+}
+
+/* ========================================
+   Fourfold Branding
+   ======================================== */
+
+.ff-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  color: var(--ff-gold);
+}
+
+.ff-emblem {
+  display: block;
+  width: clamp(120px, 17vw, 210px);
+  height: auto;
+  margin-bottom: 24px;
+  filter: drop-shadow(
+    0 0 18px rgba(198, 165, 108, 0.18)
+  );
+}
+
+.ff-emblem-ring {
+  transform-origin: 0 0;
+  animation: ff-ring-rotation 60s linear infinite;
+}
+
+@keyframes ff-ring-rotation {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ff-brand .ff-wordmark {
+  margin: 0;
+  padding-left: 0.22em;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.1rem, 7.5vw, 6.5rem);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0.22em;
+  text-align: center;
+
+  color: var(--ff-gold-light);
+  background: linear-gradient(
+    135deg,
+    var(--ff-gold-light),
+    var(--ff-gold-dark)
+  );
+
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.ff-brand-divider {
+  width: 65%;
+  max-width: 420px;
+  height: 1px;
+  margin-top: 26px;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(198, 165, 108, 0.65),
+    transparent
+  );
+}
+
+/* ========================================
+   Title Screen
+   ======================================== */
+
+.ff-title-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 1000px;
+}
+
+.ff-press-to-play {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #e5dfd3;
+
+  margin-top: 40px;
+  padding: 18px 28px;
+
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 400;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+
+  cursor: pointer;
+  transition: color 200ms ease;
+}
+
+.ff-press-to-play span {
+  display: inline-block;
+  animation: ff-prompt-pulse 3s ease-in-out infinite;
+}
+
+.ff-press-to-play:hover {
+  color: var(--ff-gold-light);
+}
+
+.ff-press-to-play:focus-visible {
+  outline: 1px solid var(--ff-gold);
+  outline-offset: 6px;
+}
+
+@keyframes ff-prompt-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ========================================
+   Main Menu
+   ======================================== */
+
+.ff-menu-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 800px;
+}
+
+.ff-brand-compact .ff-emblem {
+  width: clamp(90px, 12vw, 145px);
+  margin-bottom: 18px;
+}
+
+.ff-brand-compact .ff-wordmark {
+  font-size: clamp(1.9rem, 5.5vw, 4.5rem);
+}
+
+.ff-brand-compact .ff-brand-divider {
+  margin-top: 22px;
+}
+
+.ff-menu-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 310px;
+  margin-top: 38px;
+}
+
+.ff-menu-button {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 54px;
+
+  padding: 14px 24px;
+  border: 1px solid rgba(198, 165, 108, 0.35);
+  border-radius: 2px;
+
+  background: rgba(198, 165, 108, 0.025);
+  color: #d7c8ae;
+
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+
+  cursor: pointer;
+
+  transition:
+    background 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    transform 200ms ease;
+}
+
+.ff-menu-button:hover {
+  transform: translateY(-2px);
+  background: rgba(198, 165, 108, 0.1);
+  border-color: var(--ff-gold);
+  color: var(--ff-gold-light);
+  box-shadow: 0 0 24px rgba(198, 165, 108, 0.08);
+}
+
+.ff-menu-button:active {
+  transform: translateY(0);
+}
+
+.ff-menu-button:focus-visible {
+  outline: 1px solid var(--ff-gold-light);
+  outline-offset: 4px;
+}
+
+.ff-menu-button-primary {
+  background: linear-gradient(
+    135deg,
+    #d8bd87,
+    #a88a53
+  );
+
+  color: #15110b;
+  border-color: transparent;
+}
+
+.ff-menu-button-primary:hover {
+  background: linear-gradient(
+    135deg,
+    #f1dfb0,
+    #c6a56c
+  );
+
+  color: #15110b;
+}
+
+/* ========================================
+   Responsive Layout
+   ======================================== */
+
+@media (max-width: 480px) {
+  .ff-screen {
+    padding: 28px 16px;
+  }
+
+  .ff-brand .ff-wordmark {
+    letter-spacing: 0.16em;
+    padding-left: 0.16em;
+  }
+
+  .ff-menu-navigation {
+    max-width: 280px;
+    margin-top: 30px;
+  }
+
+  .ff-press-to-play {
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-screen *,
+  .ff-screen *::before,
+  .ff-screen *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ========================================
+   Fixed Title and Main Menu Background
+   ======================================== */
+
+.ff-title-screen,
+.ff-menu-screen {
+  overflow: visible;
+}
+
+.ff-title-screen .ff-atmosphere,
+.ff-menu-screen .ff-atmosphere {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}

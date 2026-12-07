@@ -5,6 +5,12 @@ import * as api from "../services/api";
 import type { MatchStateResponse } from "../services/api";
 import { useGameStore } from "./gameStore";
 
+vi.mock("../lib/audio", () => ({
+  audioManager: {
+    playSfx: vi.fn(),
+  },
+}));
+
 // The store talks to the server through these functions, so replace them.
 vi.mock("../services/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../services/api")>()),
