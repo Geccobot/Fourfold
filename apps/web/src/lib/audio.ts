@@ -1,5 +1,6 @@
-import mainTheme from "../Music-SFX/Fourfold-MainTheme.wav";
-import gameplayTheme from "../Music-SFX/Fourfold-Gameplay.wav";
+
+import mainTheme from "../Music-SFX/Fourfold-MainTheme.mp3";
+import gameplayTheme from "../Music-SFX/Fourfold-Gameplay.mp3";
 import enterGame from "../Music-SFX/EnterGame.mp3";
 import menuBack from "../Music-SFX/MenuBack.mp3";
 import menuConfirm from "../Music-SFX/MenuConfirm.mp3";
@@ -73,27 +74,50 @@ function loadSettings(): AudioSettings {
 }
 
 class AudioManager {
-  private music: HTMLAudioElement | null = null;
+  private tracks = new Map<MusicTrack, HTMLAudioElement>();
+
   private currentTrack: MusicTrack | null = null;
+  private desiredTrack: MusicTrack = "title";
 
-  private musicTracks = new Map<
-    HTMLAudioElement,
-    number
-  >();
+  private unlocked = false;
+  private initialized = false;
 
-  private fadingTracks = new Map<
-    HTMLAudioElement,
-    number
-  >();
+  private requestId = 0;
 
-  private activeEffects = new Map<
-    HTMLAudioElement,
-    SoundEffect
-  >();
+  private pending:
+    | { track: MusicTrack; id: number }
+    | null = null;
+
+  private musicTracks = new Map<HTMLAudioElement, number>();
+
+  private fadingTracks = new Map<HTMLAudioElement, number>();
+
+  private activeEffects = new Map<HTMLAudioElement, SoundEffect>();
 
   private settings = loadSettings();
 
   private lastHoverTime = -Infinity;
+
+  private initialize() {
+    if (this.initialized) return;
+
+    this.initialized = true;
+
+    for (const track of Object.keys(MUSIC_FILES) as MusicTrack[]) {
+      const audio = new Audio();
+
+      audio.preload = "auto";
+      audio.loop = true;
+      audio.volume = 0;
+      audio.muted = this.settings.muted;
+      audio.src = MUSIC_FILES[track];
+
+      this.tracks.set(track, audio);
+      this.musicTracks.set(audio, 0);
+
+      audio.load();
+    }
+  }
 
   getSettings(): AudioSettings {
     return { ...this.settings };
@@ -106,12 +130,14 @@ class AudioManager {
         JSON.stringify(this.settings),
       );
     } catch {
-      // Audio still works if storage is unavailable.
+      // Audio still works without local storage.
     }
   }
 
   private applyVolumes() {
     for (const [track, gain] of this.musicTracks) {
+      track.muted = this.settings.muted;
+
       track.volume = this.settings.muted
         ? 0
         : clamp(this.settings.musicVolume * gain);
@@ -121,9 +147,20 @@ class AudioManager {
       const multiplier =
         type === "menuHover" ? 0.45 : 1;
 
+      effect.muted = this.settings.muted;
+
       effect.volume = this.settings.muted
         ? 0
         : clamp(this.settings.sfxVolume * multiplier);
+    }
+  }
+
+  private cancelFade(audio: HTMLAudioElement) {
+    const previous = this.fadingTracks.get(audio);
+
+    if (previous !== undefined) {
+      cancelAnimationFrame(previous);
+      this.fadingTracks.delete(audio);
     }
   }
 
@@ -133,11 +170,7 @@ class AudioManager {
     duration: number,
     onComplete?: () => void,
   ) {
-    const previous = this.fadingTracks.get(audio);
-
-    if (previous !== undefined) {
-      cancelAnimationFrame(previous);
-    }
+    this.cancelFade(audio);
 
     const initial = this.musicTracks.get(audio) ?? 0;
     const start = performance.now();
@@ -171,51 +204,99 @@ class AudioManager {
     );
   }
 
-  playMusic(track: MusicTrack) {
-    if (this.currentTrack === track && this.music) {
-      if (this.music.paused) {
-        void this.music.play().catch(() => {});
-      }
+  private startTrack(track: MusicTrack) {
+    const nextMusic = this.tracks.get(track);
 
+    if (!nextMusic) return;
+
+    if (this.pending?.track === track) return;
+
+    if (
+      this.currentTrack === track &&
+      !nextMusic.paused &&
+      !this.pending
+    ) {
       return;
     }
 
-    const previousMusic = this.music;
-    const nextMusic = new Audio(MUSIC_FILES[track]);
+    const id = ++this.requestId;
 
-    nextMusic.loop = true;
-    nextMusic.volume = 0;
-    nextMusic.preload = "auto";
+    this.pending = { track, id };
 
-    this.music = nextMusic;
-    this.currentTrack = track;
+    this.cancelFade(nextMusic);
 
-    this.musicTracks.set(nextMusic, 0);
-
-    void nextMusic.play().catch(() => {});
-
-    this.fade(nextMusic, 1, 1000);
-
-    if (previousMusic) {
-      this.fade(previousMusic, 0, 1000, () => {
-        previousMusic.pause();
-        previousMusic.currentTime = 0;
-        this.musicTracks.delete(previousMusic);
-      });
+    if (this.currentTrack !== track) {
+      this.musicTracks.set(nextMusic, 0);
+      this.applyVolumes();
     }
+
+    void nextMusic.play()
+      .then(() => {
+        if (id !== this.requestId) {
+          if (
+            this.desiredTrack !== track &&
+            this.currentTrack !== track
+          ) {
+            nextMusic.pause();
+          }
+
+          return;
+        }
+
+        this.pending = null;
+        this.currentTrack = track;
+
+        this.fade(nextMusic, 1, 800);
+
+        for (const [otherTrack, audio] of this.tracks) {
+          if (otherTrack === track) continue;
+
+          this.fade(audio, 0, 800, () => {
+            if (this.desiredTrack !== otherTrack) {
+              audio.pause();
+              audio.currentTime = 0;
+            }
+          });
+        }
+      })
+      .catch((error) => {
+        if (id !== this.requestId) return;
+
+        this.pending = null;
+
+        if (error?.name !== "NotAllowedError") {
+          console.warn(
+            "Fourfold music playback failed:",
+            error,
+          );
+        }
+
+        // Retry on the next user interaction.
+      });
+  }
+
+  playMusic(track: MusicTrack) {
+    this.initialize();
+
+    this.desiredTrack = track;
+
+    if (!this.unlocked) return;
+
+    this.startTrack(track);
   }
 
   unlock() {
-    if (this.music?.paused) {
-      void this.music.play().catch(() => {});
-    }
+    this.initialize();
+
+    this.unlocked = true;
+
+    this.startTrack(this.desiredTrack);
   }
 
   playSfx(effect: SoundEffect) {
     if (this.settings.muted) return;
     if (this.settings.sfxVolume === 0) return;
 
-    // Prevent rapid hover sounds from becoming overwhelming.
     if (effect === "menuHover") {
       const now = performance.now();
 
