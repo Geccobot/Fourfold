@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 
@@ -122,13 +123,15 @@ export default function App() {
     screen === "home" &&
     !online;
 
+  // Keep the main theme playing throughout the menus.
+  // Only switch to gameplay music on the battlefield.
   useEffect(() => {
     if (isRestoring) return;
 
     audioManager.playMusic(
-      showTitle ? "title" : "gameplay",
+      screen === "game" ? "gameplay" : "title",
     );
-  }, [showTitle, isRestoring]);
+  }, [screen, isRestoring]);
 
   const openForge = (from: typeof forgeReturn) => {
     setForgeReturn(from);
@@ -136,8 +139,10 @@ export default function App() {
   };
 
   const enterGame = () => {
+    audioManager.playMusic("title");
+    audioManager.unlock();
     audioManager.playSfx("enterGame");
-    audioManager.playMusic("gameplay");
+
     setHasEntered(true);
   };
 
