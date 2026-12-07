@@ -14,6 +14,7 @@ import { AudioSettings } from "./components/AudioSettings";
 import { GlobalAudio } from "./components/GlobalAudio";
 
 import { audioManager } from "./lib/audio";
+import "./pages/MobilePolish.css";
 
 import {
   ONLINE_POLL_MS,

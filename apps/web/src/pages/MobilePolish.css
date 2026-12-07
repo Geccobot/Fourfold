@@ -1,0 +1,1199 @@
+
+/* ========================================
+   FOURFOLD — MOBILE RESPONSIVE DESIGN
+   ======================================== */
+
+@media (max-width: 767px) {
+
+  /* Prevent page-wide horizontal overflow */
+
+  .ff-deck-forge,
+  .game-screen {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  /* ========================================
+     SHARED CARD PROPORTIONS
+     ======================================== */
+
+  .ff-card-shell {
+    height: auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .ff-card.creature-card:not(.ff-card-inspected) {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    min-width: 0;
+    max-width: 100%;
+
+    aspect-ratio: 5 / 7;
+
+    padding: 4px;
+    overflow: hidden;
+
+    box-sizing: border-box;
+  }
+
+  /* Scale the artwork with the card */
+
+  .ff-card.creature-card:not(.ff-card-inspected)
+    .ff-card-art {
+    flex: 0 0 38%;
+
+    width: 100%;
+    height: auto;
+    min-height: 0;
+
+    box-sizing: border-box;
+  }
+
+  .ff-card.creature-card:not(.ff-card-inspected)
+    .ff-card-art-ring {
+    width: 44%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .ff-card.creature-card:not(.ff-card-inspected)
+    .ff-card-art-diamond {
+    width: 30%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .ff-card.creature-card:not(.ff-card-inspected)
+    .card-art-glyph {
+    font-size: 2rem;
+  }
+
+  /* Score badge */
+
+  .ff-card.creature-card:not(.ff-card-inspected)
+    .ff-card-score {
+    top: 4px;
+    right: 4px;
+
+    width: 25px;
+    height: 29px;
+
+    font-size: 0.95rem;
+  }
+
+  /* ========================================
+     MOBILE CARD TEXT
+     ======================================== */
+
+  .ff-card.creature-card:not(.ff-card-inspected)
+    .ff-card-copy {
+    flex: 1;
+    min-height: 0;
+
+    padding: 6px 3px 3px;
+    gap: 4px;
+
+    overflow: hidden;
+  }
+
+  .ff-card.creature-card:not(.ff-card-inspected)
+    .ff-card-name {
+    flex-shrink: 0;
+    min-height: 0;
+
+    font-size: 0.78rem;
+    line-height: 1.2;
+
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+
+    overflow: hidden;
+  }
+
+  .ff-card.creature-card:not(.ff-card-inspected)
+    .ff-card-element {
+    flex-shrink: 0;
+
+    font-size: 0.55rem;
+    letter-spacing: 0.04em;
+
+    gap: 3px;
+  }
+
+  .ff-card.creature-card:not(.ff-card-inspected)
+    .ff-card-divider {
+    flex-shrink: 0;
+    margin: 1px auto;
+  }
+
+  .ff-card.creature-card:not(.ff-card-inspected)
+    .ff-card-description {
+    flex: 1;
+
+    min-height: 0;
+
+    padding: 5px;
+
+    font-size: 0.7rem;
+    line-height: 1.35;
+
+    overflow: hidden;
+  }
+
+  .ff-card.creature-card:not(.ff-card-inspected)
+    .ff-card-ornament {
+    display: none;
+  }
+
+  /* ========================================
+     CARD INSPECTION
+     ======================================== */
+
+  .ff-card-shell .ff-card-inspect-button {
+    top: 8px;
+    left: 8px;
+
+    width: 36px;
+    height: 36px;
+
+    touch-action: manipulation;
+  }
+
+  .ff-card-inspection-dialog {
+    width: min(400px, calc(100vw - 16px));
+    max-height: calc(100dvh - 24px);
+
+    padding: 12px;
+
+    overscroll-behavior: contain;
+  }
+
+  .ff-card.ff-card-inspected {
+    height: auto;
+    aspect-ratio: auto;
+  }
+
+  .ff-card-inspected .ff-card-description {
+    min-height: 0;
+    max-height: none;
+
+    font-size: 1rem;
+    line-height: 1.6;
+
+    overflow: visible;
+  }
+
+  .ff-inspection-close {
+    width: 44px;
+    height: 44px;
+    right: 0;
+  }
+
+  /* ========================================
+     DECK FORGE CARD GRID
+     ======================================== */
+
+  .ff-deck-forge
+    .ff-forge-catalog.ff-catalog-comfortable {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 10px;
+  }
+
+  .ff-deck-forge
+    .ff-forge-catalog.ff-catalog-compact {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 8px;
+  }
+
+  .ff-forge-card {
+    min-width: 0;
+    padding: 4px;
+  }
+
+  .ff-forge-card-display {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ff-forge-card-display > .ff-card-shell {
+    flex: none;
+    height: auto;
+  }
+
+  .ff-forge-card-actions {
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .ff-forge-card-actions > .ff-game-button {
+    min-height: 44px;
+    min-width: 0;
+
+    padding: 6px 10px;
+
+    font-size: 0.65rem;
+    letter-spacing: 0.02em;
+  }
+
+  .ff-forge-card-actions > .ff-card-remove {
+    flex: 0 0 44px;
+    padding: 6px;
+  }
+
+  /* ========================================
+     GAMEPLAY HAND
+     ======================================== */
+
+  .game-screen .hand-cards {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+
+    width: 100%;
+    min-width: 0;
+
+    gap: 10px;
+    padding: 8px 4px 12px;
+
+    overflow-x: auto;
+
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+
+    box-sizing: border-box;
+  }
+
+  .game-screen .hand-cards
+    .ff-card-shell-compact {
+    flex: 0 0 148px;
+
+    width: 148px;
+    min-width: 148px;
+    max-width: 148px;
+
+    height: auto;
+
+    scroll-snap-align: start;
+  }
+
+  /* Touch-friendly interactions */
+
+  .ff-card,
+  .ff-game-button,
+  .ff-filter-chip {
+    touch-action: manipulation;
+  }
+}
+
+/* Very narrow phones */
+
+@media (max-width: 359px) {
+
+  .ff-deck-forge
+    .ff-forge-catalog.ff-catalog-comfortable,
+  .ff-deck-forge
+    .ff-forge-catalog.ff-catalog-compact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Avoid persistent hover effects on touchscreens */
+
+@media (max-width: 767px) and (hover: none) {
+
+  .ff-forge-card:hover {
+    transform: none;
+  }
+}
+
+/* ========================================
+   MOBILE BATTLEFIELD HEADER
+   ======================================== */
+
+@media (max-width: 767px) {
+
+  .game-screen .game-header {
+    display: flex;
+    flex-wrap: wrap;
+
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+
+    padding: 12px;
+    gap: 8px;
+
+    box-sizing: border-box;
+  }
+
+  /* Center the Fourfold wordmark */
+
+  .game-screen .game-header .brand-name {
+    order: -1;
+
+    flex: 0 0 100%;
+
+    width: 100%;
+    margin: 4px 0 8px;
+
+    font-size: 1.1rem;
+    letter-spacing: 0.22em;
+    text-align: center;
+  }
+
+  /* Allow navigation groups to wrap */
+
+  .game-screen .game-header > div {
+    min-width: 0;
+    max-width: 100%;
+
+    flex-wrap: wrap;
+    justify-content: center;
+
+    gap: 8px;
+  }
+
+  /* Compact, touch-friendly navigation buttons */
+
+  .game-screen .game-header button {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+
+    padding: 10px 14px;
+
+    font-size: 0.65rem;
+    letter-spacing: 0.04em;
+
+    white-space: normal;
+
+    box-sizing: border-box;
+  }
+
+  .game-screen .game-header button svg {
+    width: 14px;
+    height: 14px;
+
+    flex-shrink: 0;
+  }
+
+  .game-screen .match-title {
+    padding: 12px 8px;
+
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .game-screen .match-title h1 {
+    font-size: 1.2rem;
+  }
+}
+
+
+/* ========================================
+   MOBILE BATTLEFIELD LAYOUT
+   ======================================== */
+
+@media (max-width: 767px) {
+
+  /* Main game container */
+
+  .game-screen:not(.ff-result-screen) {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+
+    gap: 10px;
+
+    padding: 8px 8px 80px;
+
+    box-sizing: border-box;
+  }
+
+  .game-screen > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Header branding */
+
+  .game-screen .game-header > .brand {
+    order: -1;
+
+    flex: 0 0 100%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 10px;
+  }
+
+  .game-screen .game-header .brand-name {
+    flex: initial;
+    width: auto;
+    margin: 0;
+  }
+
+  .game-screen .game-header .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+
+    min-width: 0;
+    gap: 6px;
+  }
+
+  /* ========================================
+     ROUND SCORE
+     ======================================== */
+
+  .game-screen .round-indicator {
+    padding: 10px 12px;
+  }
+
+  .game-screen .round-heading {
+    padding-bottom: 6px;
+    margin-bottom: 6px;
+
+    font-size: 0.6rem;
+  }
+
+  .game-screen .round-scores {
+    grid-template-columns:
+      minmax(0, 1fr) auto minmax(0, 1fr);
+
+    gap: 8px;
+  }
+
+  .game-screen .round-scores > div {
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .game-screen .round-scores strong {
+    font-size: 1.5rem;
+  }
+
+  .game-screen .round-scores > div > span {
+    font-size: 0.7rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  /* ========================================
+     PLAYER HANDS
+     ======================================== */
+
+  .game-screen .hand-panel {
+    width: 100%;
+    min-width: 0;
+
+    padding: 8px;
+  }
+
+  .game-screen .hand-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    flex-wrap: wrap;
+
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .game-screen .hand-player {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .game-screen .hand-player strong {
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+
+  .game-screen .hand-count {
+    font-size: 0.65rem;
+  }
+
+  /* Concealed hands take up less space */
+
+  .game-screen .hand-waiting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    flex-wrap: wrap;
+
+    gap: 6px;
+  }
+
+  .game-screen .hand-waiting .hand-heading {
+    margin: 0;
+  }
+
+  .game-screen .concealed-hand {
+    display: flex;
+    align-items: center;
+
+    min-height: 0;
+    gap: 4px;
+
+    padding: 0;
+  }
+
+  .game-screen .concealed-hand .hand-back {
+    flex: 0 0 18px;
+
+    width: 18px;
+    min-width: 18px;
+    height: 26px;
+
+    margin: 0;
+    padding: 0;
+
+    font-size: 0.7rem;
+
+    transform: none;
+  }
+
+  /* ========================================
+     STICKY TURN CONTROLS
+     ======================================== */
+
+  .game-screen .turn-strip {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+
+    z-index: 30;
+
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+
+    width: 100%;
+    min-width: 0;
+
+    padding: 9px;
+    gap: 8px;
+
+    background: #1b1916;
+
+    box-shadow:
+      0 5px 18px rgba(0, 0, 0, 0.4);
+  }
+
+  .game-screen .turn-state {
+    flex: 1 1 110px;
+    min-width: 0;
+
+    gap: 6px;
+  }
+
+  .game-screen .turn-state > div {
+    min-width: 0;
+  }
+
+  .game-screen .turn-state strong {
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+  }
+
+  .game-screen .turn-state .eyebrow {
+    font-size: 0.55rem;
+    letter-spacing: 0.04em;
+  }
+
+  .game-screen .turn-avatar {
+    display: none;
+  }
+
+  .game-screen .ff-turn-clock {
+    flex: 0 0 60px;
+
+    width: 60px;
+    min-width: 0;
+    max-width: 60px;
+
+    padding: 4px;
+  }
+
+  .game-screen .ff-clock-heading {
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .game-screen .ff-clock-heading svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .game-screen .turn-clock-time {
+    font-size: 1rem;
+  }
+
+  .game-screen .turn-strip > .ff-game-button {
+    flex: 0 0 auto;
+
+    width: auto;
+    min-width: 64px;
+    min-height: 44px;
+
+    padding: 8px 14px;
+
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+  }
+
+  /* ========================================
+     THREE-COLUMN BATTLEFIELD
+     ======================================== */
+
+  .game-screen .battlefield {
+    width: 100%;
+    min-width: 0;
+
+    padding: 6px;
+
+    box-sizing: border-box;
+
+    box-shadow: none;
+  }
+
+  .game-screen .battlefield-labels {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 6px;
+
+    padding: 4px 2px 8px;
+  }
+
+  .game-screen .battlefield-labels .side-label {
+    min-width: 0;
+
+    font-size: 0.6rem;
+    letter-spacing: 0.04em;
+
+    overflow-wrap: anywhere;
+  }
+
+  .game-screen .battlefield-labels .lane-label {
+    font-size: 0.55rem;
+    white-space: nowrap;
+  }
+
+  .game-screen .lane-list {
+    display: grid;
+
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+
+    align-items: stretch;
+
+    width: 100%;
+    min-width: 0;
+
+    gap: 5px;
+  }
+
+  .game-screen .lane-row {
+    display: grid;
+
+    grid-template-columns: minmax(0, 1fr);
+
+    grid-template-rows:
+      minmax(90px, auto)
+      auto
+      minmax(90px, auto);
+
+    width: 100%;
+    min-width: 0;
+
+    gap: 5px;
+    padding: 4px;
+
+    box-sizing: border-box;
+  }
+
+  /* Opponent above, home player below */
+
+  .game-screen .lane-row > .opponent-zone {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .game-screen .lane-row > .lane-center {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .game-screen .lane-row > .home-zone {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .game-screen .lane-rune {
+    display: none;
+  }
+
+  /* ========================================
+     MODULE ZONES
+     ======================================== */
+
+  .game-screen .module-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 90px;
+
+    padding: 5px;
+    gap: 5px;
+
+    box-sizing: border-box;
+
+    box-shadow: none;
+  }
+
+  .game-screen .module-zone::before {
+    inset: 3px;
+  }
+
+  .game-screen .module-creatures {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+
+    width: 100%;
+    min-width: 0;
+
+    gap: 5px;
+  }
+
+  .game-screen .module-creatures > * {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .game-screen .zone-total {
+    position: relative;
+
+    inset: auto;
+
+    align-self: center;
+
+    min-width: 25px;
+
+    padding: 3px 6px;
+
+    font-size: 1rem;
+  }
+
+  .game-screen .module-status {
+    position: relative;
+
+    inset: auto;
+
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 3px;
+  }
+
+  .game-screen .module-badge {
+    max-width: 100%;
+
+    padding: 3px;
+
+    font-size: 0.55rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* ========================================
+     LANE SCORES
+     ======================================== */
+
+  .game-screen .lane-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 0;
+
+    padding: 5px 2px;
+    gap: 4px;
+
+    text-align: center;
+  }
+
+  .game-screen .lane-name {
+    font-size: 0.65rem;
+    line-height: 1.2;
+
+    overflow-wrap: anywhere;
+  }
+
+  .game-screen .lane-score {
+    gap: 5px;
+    margin: 2px 0;
+  }
+
+  .game-screen .lane-score strong {
+    font-size: 1.1rem;
+  }
+
+  .game-screen .lane-score > span {
+    font-size: 0.5rem;
+  }
+
+  .game-screen .ff-lane-leader {
+    max-width: 100%;
+
+    font-size: 0.55rem;
+    line-height: 1.3;
+
+    overflow-wrap: anywhere;
+  }
+
+  /* ========================================
+     REVEALED BATTLEFIELD CARDS
+     ======================================== */
+
+  .game-screen .ff-battle-card {
+    display: block;
+
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .game-screen .revealed-chip {
+    display: block;
+
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+
+    padding: 5px;
+
+    box-sizing: border-box;
+  }
+
+  .game-screen .revealed-chip .chip-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    gap: 4px;
+
+    font-size: 0.65rem;
+    line-height: 1.25;
+
+    overflow-wrap: anywhere;
+  }
+
+  .game-screen .chip-head > span {
+    min-width: 0;
+    max-width: 100%;
+
+    overflow-wrap: anywhere;
+  }
+
+  .game-screen .chip-head > b {
+    font-size: 0.7rem;
+  }
+
+  /* Full rules remain in the inspection modal */
+
+  .game-screen .revealed-chip .chip-text {
+    display: -webkit-box;
+
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+
+    max-height: none;
+
+    margin-top: 4px;
+    padding-top: 4px;
+
+    font-size: 0.6rem;
+    line-height: 1.3;
+
+    overflow: hidden;
+  }
+
+  .game-screen .ff-battle-inspect {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 36px;
+
+    padding: 4px;
+    gap: 3px;
+
+    font-size: 0.6rem;
+    letter-spacing: 0;
+
+    touch-action: manipulation;
+  }
+
+  .game-screen .ff-battle-inspect svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  /* Unrevealed cards */
+
+  .game-screen .hidden-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+
+    height: 42px;
+    min-height: 42px;
+
+    padding: 4px;
+
+    box-sizing: border-box;
+  }
+
+  .game-screen .hidden-card > span {
+    font-size: 1.2rem;
+  }
+
+  .game-screen .hidden-card > small {
+    font-size: 0.45rem;
+    letter-spacing: 0;
+  }
+
+  /* ========================================
+     TARGETING
+     ======================================== */
+
+  .game-screen .targeting-banner {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    min-width: 0;
+
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .game-screen .targeting-banner strong {
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+  }
+
+  .game-screen .targeting-actions {
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 8px;
+  }
+
+  .game-screen .targeting-actions button {
+    min-height: 44px;
+    min-width: 0;
+  }
+
+  .game-screen .target-chip.is-valid {
+    outline-offset: 1px;
+  }
+
+  /* ========================================
+     BATTLE LOG
+     ======================================== */
+
+  .game-screen .turn-events-header {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .game-screen .ff-log-body {
+    max-height: 180px;
+
+    padding: 6px 8px;
+  }
+
+  .game-screen .turn-event {
+    grid-template-columns:
+      24px minmax(0, 1fr) auto;
+
+    padding: 8px 2px;
+    gap: 6px;
+
+    font-size: 0.75rem;
+  }
+
+  .game-screen .turn-event-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .game-screen .game-message.has-message {
+    padding: 10px;
+
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Keep very narrow screens usable */
+
+@media (max-width: 359px) {
+
+  .game-screen .lane-list {
+    gap: 3px;
+  }
+
+  .game-screen .lane-row {
+    padding: 2px;
+  }
+
+  .game-screen .module-zone {
+    padding: 3px;
+  }
+
+  .game-screen .lane-name {
+    font-size: 0.58rem;
+  }
+
+  .game-screen .turn-state {
+    flex-basis: 100%;
+  }
+}
+
+/* ========================================
+   MOBILE BUTTON ALIGNMENT
+   ======================================== */
+
+@media (max-width: 767px) {
+
+  .game-screen .game-header .ff-game-button,
+  .game-screen .turn-strip > .ff-game-button {
+    --ff-cut: 9px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 44px;
+    min-width: 88px;
+
+    padding: 10px 23px;
+
+    font-size: 0.65rem;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+
+    text-align: center;
+    white-space: nowrap;
+
+    box-sizing: border-box;
+  }
+
+  /* Center the actual button content */
+
+  .game-screen .game-header .ff-game-button-content,
+  .game-screen .turn-strip .ff-game-button-content {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    gap: 6px;
+
+    margin: 0;
+    padding: 0;
+
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  /* Smaller decorative diamonds */
+
+  .game-screen .game-header .ff-game-button-diamond,
+  .game-screen .turn-strip .ff-game-button-diamond {
+    width: 4px;
+    height: 4px;
+  }
+
+  .game-screen .game-header .ff-game-button-diamond--left,
+  .game-screen .turn-strip .ff-game-button-diamond--left {
+    left: 9px;
+  }
+
+  .game-screen .game-header .ff-game-button-diamond--right,
+  .game-screen .turn-strip .ff-game-button-diamond--right {
+    right: 9px;
+  }
+
+  /* Reduce the inner frame inset */
+
+  .game-screen .game-header .ff-game-button-frame,
+  .game-screen .turn-strip .ff-game-button-frame {
+    inset: 4px;
+  }
+
+  /* Consistent icon alignment */
+
+  .game-screen .game-header .ff-game-button-content svg,
+  .game-screen .turn-strip .ff-game-button-content svg {
+    display: block;
+
+    width: 13px;
+    height: 13px;
+
+    flex-shrink: 0;
+  }
+
+  .game-screen .game-header .header-actions {
+    gap: 8px;
+  }
+
+  /* Keep the Pass button from being compressed */
+
+  .game-screen .turn-strip > .ff-game-button {
+    flex: 0 0 auto;
+    min-width: 96px;
+  }
+}
