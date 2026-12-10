@@ -1,50 +1,63 @@
-import type { MatchStateResponse } from "../../services/api";
+import type {
+  MatchStateResponse,
+} from "../../services/api";
 
 interface RoundIndicatorProps {
   game: MatchStateResponse;
-  names?: Record<"player1" | "player2", string>;
+  names?: Record<
+    "player1" | "player2",
+    string
+  >;
 }
 
-export function RoundIndicator({ game, names = { player1: "Player One", player2: "Player Two" } }: RoundIndicatorProps) {
-  const { round, roundWins, status, winner } = game;
-
-  const leadingPlayer =
-    roundWins.player1 > roundWins.player2
-      ? names.player1
-      : roundWins.player2 > roundWins.player1
-        ? names.player2
-        : null;
+export function RoundIndicator({
+  game,
+  names = {
+    player1: "Player One",
+    player2: "Player Two",
+  },
+}: RoundIndicatorProps) {
+  const {
+    round,
+    roundWins,
+  } = game;
 
   return (
-    <section className="round-indicator">
+    <section
+      className="round-indicator"
+      aria-label="Match score"
+    >
       <div className="round-heading">
         <span>ROUND {round}</span>
-        <span>
-          {status === "finished"
-            ? winner
-              ? `${names[winner]} wins the match`
-              : "Match drawn"
-            : "First to 2 round wins"}
-        </span>
+
+        <span>FIRST TO 2</span>
       </div>
 
       <div className="round-scores">
         <div>
-          <span>{names.player1.toUpperCase()}</span>
-          <strong>{roundWins.player1}</strong>
+          <span>
+            {names.player1}
+          </span>
+
+          <strong>
+            {roundWins.player1}
+          </strong>
         </div>
 
-        <span className="round-versus">VS</span>
+        <span className="round-versus">
+          VS
+        </span>
 
         <div>
-          <span>{names.player2.toUpperCase()}</span>
-          <strong>{roundWins.player2}</strong>
+          <strong>
+            {roundWins.player2}
+          </strong>
+
+          <span>
+            {names.player2}
+          </span>
         </div>
       </div>
-
-      {leadingPlayer && status !== "finished" && (
-        <p className="round-leader">{leadingPlayer} currently leads</p>
-      )}
     </section>
   );
 }

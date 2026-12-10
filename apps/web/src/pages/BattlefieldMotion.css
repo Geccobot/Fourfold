@@ -1,0 +1,580 @@
+/* ========================================
+   FOURFOLD — BATTLEFIELD MOTION
+   ======================================== */
+
+/* Countdown */
+
+.game-screen .ff-turn-clock {
+  --clock-color: #c6a56c;
+
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+
+  min-width: 110px;
+  gap: 8px;
+  padding: 10px 16px;
+
+  border: 1px solid var(--clock-color);
+  border-radius: 2px;
+
+  background: #090b0e;
+  color: var(--clock-color);
+
+  transition:
+    color 250ms ease,
+    border-color 250ms ease;
+}
+
+.game-screen .ff-turn-clock.is-warning {
+  --clock-color: #e4ae5b;
+}
+
+.game-screen .ff-turn-clock.is-urgent {
+  --clock-color: #ef806a;
+
+  animation: ff-clock-urgent 1s infinite;
+}
+
+.ff-clock-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.game-screen .ff-turn-clock .turn-clock-time {
+  color: var(--clock-color);
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-screen .ff-turn-clock .turn-clock-bar {
+  display: block;
+
+  width: 100%;
+  height: 4px;
+
+  overflow: hidden;
+
+  background: #302a20;
+  border-radius: 2px;
+}
+
+.game-screen .ff-turn-clock
+  .turn-clock-bar > span {
+  display: block;
+  height: 100%;
+
+  background: var(--clock-color);
+
+  transition:
+    width 100ms linear,
+    background 250ms ease;
+}
+
+@keyframes ff-clock-urgent {
+  0%, 100% {
+    box-shadow: 0 0 0 transparent;
+  }
+
+  50% {
+    box-shadow:
+      0 0 18px rgba(239, 128, 106, 0.2);
+  }
+}
+
+/* ========================================
+   SCORE CHANGES
+   ======================================== */
+
+.ff-animated-score {
+  position: relative;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.ff-score-value {
+  display: inline-block;
+}
+
+.ff-score-delta {
+  position: absolute;
+
+  top: -12px;
+  left: calc(100% + 4px);
+
+  z-index: 10;
+
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ff-score-increase {
+  color: #a3c3a7 !important;
+  text-shadow: 0 0 12px #4d6c55;
+}
+
+.ff-score-decrease {
+  color: #ef806a !important;
+  text-shadow: 0 0 12px #79463b;
+}
+
+.ff-lane-leader {
+  color: #b8ab94;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+/* ========================================
+   CARD REVEAL
+   ======================================== */
+
+.ff-battle-card,
+.ff-battle-inspect-panel {
+  --reveal-color: #c6a56c;
+}
+
+.ff-battle-card.element-fire,
+.ff-battle-inspect-panel.element-fire {
+  --reveal-color: #d27a50;
+}
+
+.ff-battle-card.element-water,
+.ff-battle-inspect-panel.element-water {
+  --reveal-color: #78a9cf;
+}
+
+.ff-battle-card.element-wind,
+.ff-battle-inspect-panel.element-wind {
+  --reveal-color: #a3c3a7;
+}
+
+.ff-battle-card.element-earth,
+.ff-battle-inspect-panel.element-earth {
+  --reveal-color: #d1b373;
+}
+
+.ff-battle-card {
+  display: inline-block;
+  position: relative;
+  max-width: 100%;
+  perspective: 800px;
+}
+
+.ff-battle-card.is-revealing > .revealed-chip {
+  animation: ff-card-reveal 550ms ease-out;
+}
+
+@keyframes ff-card-reveal {
+  0% {
+    opacity: 0.25;
+    transform: rotateY(-90deg) scale(0.95);
+    filter: brightness(1.5);
+  }
+
+  60% {
+    opacity: 1;
+    transform: rotateY(0deg) scale(1.04);
+
+    box-shadow:
+      0 0 24px var(--reveal-color);
+  }
+
+  100% {
+    transform: rotateY(0deg) scale(1);
+    filter: brightness(1);
+    box-shadow: none;
+  }
+}
+
+/* ========================================
+   MODULE HIGHLIGHTING
+   ======================================== */
+
+.game-screen .module-zone.can-place,
+.game-screen .module-zone.target-zone {
+  animation: ff-module-available 2s infinite;
+}
+
+@keyframes ff-module-available {
+  0%, 100% {
+    border-color: #73957b;
+  }
+
+  50% {
+    border-color: #c5e2c8;
+
+    box-shadow:
+      inset 0 0 20px rgba(163, 195, 167, 0.08),
+      0 0 14px rgba(163, 195, 167, 0.15);
+  }
+}
+
+.game-screen .ff-module-protected {
+  box-shadow:
+    inset 0 0 20px rgba(120, 169, 207, 0.08);
+}
+
+.game-screen .target-chip.is-valid {
+  animation: ff-target-pulse 1.5s infinite;
+}
+
+@keyframes ff-target-pulse {
+  0%, 100% {
+    outline-color: #73957b;
+  }
+
+  50% {
+    outline-color: #d4ebd6;
+  }
+}
+
+/* ========================================
+   CARD INSPECTION
+   ======================================== */
+
+.ff-battle-inspect {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 6px;
+
+  width: 100%;
+  margin-top: 10px;
+  padding: 7px;
+
+  border: 1px solid #403729;
+  border-radius: 2px;
+
+  background: #17191d;
+
+  color: #d7c8ae;
+  font-size: 0.7rem;
+
+  cursor: pointer;
+
+  transition:
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+.ff-battle-inspect:hover {
+  color: #f1dfb0;
+  border-color: var(--reveal-color);
+}
+
+.ff-battle-inspect-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  box-sizing: border-box;
+  padding: 24px;
+
+  background: rgba(5, 7, 9, 0.82);
+
+  backdrop-filter: blur(5px);
+}
+
+.ff-battle-inspect-panel {
+  box-sizing: border-box;
+
+  width: 100%;
+  max-width: 440px;
+  max-height: 85dvh;
+
+  overflow-y: auto;
+
+  padding: 30px;
+
+  border: 1px solid var(--reveal-color);
+  border-radius: 2px;
+
+  background:
+    radial-gradient(
+      ellipse at top,
+      color-mix(
+        in srgb,
+        var(--reveal-color) 10%,
+        #14161a
+      ),
+      #14161a 70%
+    );
+
+  color: #e5dfd3;
+
+  box-shadow:
+    inset 0 0 0 5px #101216,
+    0 20px 70px rgba(0, 0, 0, 0.5);
+}
+
+.ff-battle-inspect-panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  color: var(--reveal-color);
+
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+}
+
+.ff-inspect-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 34px;
+  height: 34px;
+
+  border: 1px solid #403729;
+  border-radius: 2px;
+
+  background: transparent;
+  color: #d7c8ae;
+
+  cursor: pointer;
+}
+
+.ff-inspect-close:hover {
+  color: #f1dfb0;
+  border-color: #c6a56c;
+}
+
+.ff-battle-inspect-panel > h2 {
+  margin: 22px 0 14px;
+
+  color: #f1dfb0;
+
+  font-family: Georgia, serif;
+  font-size: 1.8rem;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.ff-inspect-badge {
+  display: inline-flex;
+
+  padding: 7px 14px;
+
+  border: 1px solid var(--reveal-color);
+
+  color: var(--reveal-color);
+
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.ff-inspect-rules {
+  margin: 24px 0;
+  padding: 20px 0;
+
+  border-top: 1px solid #403729;
+  border-bottom: 1px solid #403729;
+
+  color: #e5dfd3;
+
+  font-size: 1.05rem;
+  line-height: 1.8;
+
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   ROUND TRANSITION
+   ======================================== */
+
+.game-screen .modal-backdrop {
+  animation: ff-round-backdrop 250ms ease-out;
+}
+
+.game-screen .modal-backdrop .round-summary {
+  animation: ff-round-enter 400ms ease-out;
+}
+
+@keyframes ff-round-backdrop {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ff-round-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ========================================
+   MATCH RESULTS
+   ======================================== */
+
+.game-screen .match-result {
+  animation: ff-match-result 700ms ease-out;
+}
+
+@keyframes ff-match-result {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+/* ========================================
+   RESPONSIVE & REDUCED MOTION
+   ======================================== */
+
+@media (max-width: 480px) {
+  .ff-battle-inspect-backdrop {
+    padding: 14px;
+  }
+
+  .ff-battle-inspect-panel {
+    padding: 24px;
+  }
+
+  .ff-battle-inspect-panel > h2 {
+    font-size: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-screen .ff-turn-clock,
+  .game-screen .module-zone.can-place,
+  .game-screen .module-zone.target-zone,
+  .game-screen .target-chip.is-valid,
+  .ff-battle-card.is-revealing > .revealed-chip,
+  .game-screen .modal-backdrop,
+  .game-screen .modal-backdrop .round-summary,
+  .game-screen .match-result {
+    animation: none;
+  }
+
+  .game-screen .ff-turn-clock
+    .turn-clock-bar > span {
+    transition: none;
+  }
+}
+
+/* Round result layout */
+
+.game-screen .ff-round-result {
+  max-height: 85dvh;
+  overflow-y: auto;
+
+  scrollbar-width: thin;
+  scrollbar-color: #6c5b40 #101216;
+}
+
+.ff-round-result-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 12px;
+  margin-bottom: 24px;
+
+  text-align: center;
+}
+
+.ff-round-result-heading > svg {
+  color: #c6a56c;
+
+  filter:
+    drop-shadow(
+      0 0 12px rgba(198, 165, 108, 0.25)
+    );
+}
+
+.ff-round-result-heading > h2 {
+  margin: 0;
+  font-size: 1.8rem;
+}
+
+.ff-round-result-heading > p {
+  margin: 0;
+}
+
+.ff-round-match-score {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+
+  gap: 24px;
+
+  margin-bottom: 24px;
+  padding: 18px;
+
+  border-top: 1px solid #403729;
+  border-bottom: 1px solid #403729;
+}
+
+.ff-round-match-score > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 8px;
+}
+
+.ff-round-match-score strong {
+  color: #f1dfb0;
+  font-family: Georgia, serif;
+  font-size: 2.2rem;
+  font-weight: 400;
+}
+
+.ff-round-match-score span {
+  color: #b8ab94;
+  font-size: 0.8rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.ff-round-result .summary-events {
+  margin: 20px 0;
+}
+
+.ff-round-result .summary-events summary {
+  padding: 12px;
+  color: #c6a56c;
+  cursor: pointer;
+}
+
+.ff-round-result .summary-lane-head {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ff-round-result .summary-lane-scores small {
+  font-size: 0.8rem;
+  line-height: 1.5;
+}

@@ -1,0 +1,640 @@
+/* ========================================
+   FOURFOLD — MATCH SETUP SCREENS
+   ======================================== */
+
+.ff-setup-screen {
+  position: relative;
+  isolation: isolate;
+
+  box-sizing: border-box;
+
+  min-height: 100vh;
+  min-height: 100dvh;
+
+  padding: 32px 32px 100px;
+
+  background: #090b0e;
+  color: #d7c8ae;
+}
+
+.ff-setup-shell {
+  position: relative;
+
+  width: 100%;
+  max-width: 1080px;
+
+  margin: 0 auto;
+}
+
+/* Header */
+
+.ff-setup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 16px;
+}
+
+.ff-setup-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  color: #a99a80;
+
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.ff-setup-status > span {
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+
+  background: #c6a56c;
+
+  box-shadow: 0 0 8px rgba(198, 165, 108, 0.3);
+}
+
+.ff-setup-status.online > span {
+  background: #a3c3a7;
+
+  box-shadow: 0 0 8px rgba(163, 195, 167, 0.4);
+}
+
+/* Page heading */
+
+.ff-setup-heading {
+  margin: 40px 0 34px;
+
+  text-align: center;
+}
+
+.ff-setup-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+
+  margin: 0 0 12px;
+
+  color: #c6a56c;
+
+  font-size: 0.72rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+
+.ff-setup-heading h1,
+.ff-waiting-panel h1 {
+  margin: 0;
+
+  color: #e5cd99;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  font-weight: 400;
+
+  letter-spacing: 0.035em;
+}
+
+.ff-setup-divider {
+  position: relative;
+
+  width: 180px;
+  max-width: 70%;
+  height: 1px;
+
+  margin: 22px auto 0;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #a88a53,
+    transparent
+  );
+}
+
+.ff-setup-divider::after {
+  content: "";
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+
+  width: 5px;
+  height: 5px;
+
+  background: #c6a56c;
+
+  transform:
+    translate(-50%, -50%)
+    rotate(45deg);
+}
+
+/* Panel layout */
+
+.ff-setup-columns {
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  align-items: stretch;
+
+  gap: 24px;
+}
+
+.ff-setup-player-wrapper {
+  min-width: 0;
+}
+
+.ff-setup-player-wrapper > .ff-game-panel {
+  height: 100%;
+}
+
+.ff-setup-player {
+  min-width: 0;
+}
+
+.ff-setup-player.player1 {
+  --ff-panel-accent: #d3b57e;
+}
+
+.ff-setup-player.player2 {
+  --ff-panel-accent: #9fb8cf;
+  --ff-panel-border: #526577;
+}
+
+.ff-setup-fields {
+  display: flex;
+  flex-direction: column;
+
+  gap: 18px;
+
+  min-width: 0;
+}
+
+/* Deck summary */
+
+.ff-deck-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  flex-wrap: wrap;
+
+  gap: 10px;
+}
+
+.ff-deck-summary strong {
+  color: #e5cd99;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+
+.ff-deck-count {
+  color: #c6a56c;
+
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+
+  letter-spacing: 0.08em;
+}
+
+.ff-deck-count.complete {
+  color: #a3c3a7;
+}
+
+.ff-deck-progress {
+  position: relative;
+
+  height: 3px;
+
+  margin-top: -10px;
+
+  background: #29261f;
+
+  overflow: hidden;
+}
+
+.ff-deck-progress-fill {
+  height: 100%;
+
+  background: linear-gradient(
+    90deg,
+    #927445,
+    #e5cd99
+  );
+
+  transition: width 300ms ease;
+}
+
+.ff-deck-progress-fill.complete {
+  background: linear-gradient(
+    90deg,
+    #526e56,
+    #a3c3a7
+  );
+}
+
+/* Inputs */
+
+.ff-setup-screen input:not([type="range"]):not([type="checkbox"]):not([type="radio"]) {
+  box-sizing: border-box;
+
+  max-width: 100%;
+
+  border: 1px solid #534a39;
+  border-radius: 2px;
+
+  background: #0c0e11;
+  color: #e5dfd3;
+
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.ff-setup-screen input:not([type="range"]):focus {
+  border-color: #c6a56c;
+
+  outline: none;
+
+  box-shadow:
+    0 0 0 1px rgba(198, 165, 108, 0.15),
+    0 0 12px rgba(198, 165, 108, 0.08);
+}
+
+.ff-setup-screen input::placeholder {
+  color: #80786b;
+}
+
+/* Main actions */
+
+.ff-setup-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  margin-top: 32px;
+}
+
+.ff-setup-actions > .ff-game-button {
+  min-width: 280px;
+}
+
+.ff-setup-message {
+  margin: 24px 0 0;
+
+  padding: 12px 16px;
+
+  border: 1px solid rgba(198, 165, 108, 0.25);
+
+  background: rgba(198, 165, 108, 0.05);
+
+  color: #e5cd99;
+
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* Online deck selection */
+
+.ff-online-deck {
+  margin-bottom: 24px;
+}
+
+.ff-online-deck .ff-setup-fields {
+  width: 100%;
+}
+
+/* Host and join panels */
+
+.ff-online-action-panel {
+  height: 100%;
+
+  display: flex;
+  flex-direction: column;
+}
+
+.ff-online-action-panel .ff-game-panel-content {
+  display: flex;
+  flex: 1;
+}
+
+.ff-online-action-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+
+  align-items: stretch;
+  justify-content: flex-end;
+
+  gap: 18px;
+
+  width: 100%;
+}
+
+.ff-online-action-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #c6a56c;
+}
+
+.ff-online-description {
+  margin: 0;
+
+  color: #b8ab94;
+
+  font-size: 0.85rem;
+  line-height: 1.6;
+
+  text-align: center;
+}
+
+/* Join code input */
+
+.ff-code-field {
+  display: flex;
+  flex-direction: column;
+
+  gap: 12px;
+
+  width: 100%;
+}
+
+.ff-code-field > span {
+  color: #c6a56c;
+
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.ff-code-field input {
+  width: 100%;
+  min-height: 58px;
+
+  padding: 12px;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.5rem;
+
+  letter-spacing: 0.3em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* ========================================
+   WAITING ROOM
+   ======================================== */
+
+.ff-waiting-wrapper {
+  width: 100%;
+  max-width: 580px;
+
+  margin: 65px auto 0;
+}
+
+.ff-waiting-panel {
+  text-align: center;
+}
+
+.ff-waiting-emblem {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 84px;
+  height: 84px;
+
+  margin: 0 auto 28px;
+
+  color: #c6a56c;
+}
+
+.ff-waiting-ring {
+  position: absolute;
+  inset: 0;
+
+  border: 1px dashed #a88a53;
+  border-radius: 50%;
+
+  opacity: 0.7;
+
+  animation:
+    ff-waiting-rotation 16s linear infinite;
+}
+
+.ff-waiting-diamond {
+  position: absolute;
+  inset: 15px;
+
+  border: 1px solid rgba(198, 165, 108, 0.4);
+
+  transform: rotate(45deg);
+
+  animation:
+    ff-waiting-pulse 3s ease-in-out infinite;
+}
+
+@keyframes ff-waiting-rotation {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ff-waiting-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+    box-shadow: none;
+  }
+
+  50% {
+    opacity: 1;
+
+    box-shadow:
+      0 0 20px rgba(198, 165, 108, 0.12);
+  }
+}
+
+.ff-code-label {
+  display: block;
+
+  margin: 30px 0 12px;
+
+  color: #a99a80;
+
+  font-size: 0.7rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+
+.ff-match-code {
+  padding: 24px 12px;
+
+  border: 1px solid #85704c;
+
+  background: radial-gradient(
+    ellipse at center,
+    #201c15,
+    #0c0e11
+  );
+
+  color: #f1dfb0;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.8rem, 6vw, 3rem);
+
+  letter-spacing: 0.25em;
+  text-indent: 0.25em;
+
+  user-select: all;
+
+  text-shadow:
+    0 0 18px rgba(198, 165, 108, 0.2);
+}
+
+.ff-copy-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-wrap: wrap;
+
+  gap: 12px;
+
+  margin: 20px 0;
+}
+
+.ff-copy-actions > .ff-game-button {
+  flex: 1;
+}
+
+.ff-share-link {
+  padding: 12px;
+
+  border: 1px solid #403729;
+
+  background: #0c0e11;
+
+  color: #a99a80;
+
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+
+  user-select: all;
+}
+
+.ff-waiting-note {
+  margin: 24px 0 0;
+
+  color: #a99a80;
+
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+/* Loading spinner */
+
+.ff-loading-spinner {
+  display: inline-block;
+
+  width: 14px;
+  height: 14px;
+
+  flex-shrink: 0;
+
+  border: 1px solid rgba(198, 165, 108, 0.25);
+  border-top-color: #e5cd99;
+  border-radius: 50%;
+
+  animation:
+    ff-waiting-rotation 800ms linear infinite;
+}
+
+/* ========================================
+   RESPONSIVE
+   ======================================== */
+
+@media (max-width: 760px) {
+  .ff-setup-screen {
+    padding: 24px 18px 90px;
+  }
+
+  .ff-setup-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .ff-setup-heading {
+    margin: 32px 0 28px;
+  }
+
+  .ff-online-deck {
+    margin-bottom: 18px;
+  }
+
+  .ff-waiting-wrapper {
+    margin-top: 40px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ff-setup-screen {
+    padding: 18px 14px 85px;
+  }
+
+  .ff-setup-status {
+    font-size: 0.58rem;
+    letter-spacing: 0.1em;
+  }
+
+  .ff-setup-header .ff-game-button {
+    min-width: 100px;
+  }
+
+  .ff-setup-actions > .ff-game-button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ff-match-code {
+    padding: 20px 8px;
+
+    letter-spacing: 0.18em;
+    text-indent: 0.18em;
+  }
+
+  .ff-copy-actions {
+    flex-direction: column;
+  }
+
+  .ff-copy-actions > .ff-game-button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-waiting-ring,
+  .ff-waiting-diamond,
+  .ff-loading-spinner {
+    animation: none;
+  }
+
+  .ff-deck-progress-fill {
+    transition: none;
+  }
+}
