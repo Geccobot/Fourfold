@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import app from "../src/app.js";
 import { STARTER_DECKS } from "@fourfold/game-engine/starterDecks";
 
-// Legal 20-card decks (two copies of most cards).
 const DECK = [...STARTER_DECKS[0].cards];
 const OTHER_DECK = [...STARTER_DECKS[3].cards];
 

@@ -3,12 +3,6 @@ import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { Button } from "../ui/button";
 import { useTutorialStore } from "./tutorialStore";
 
-/*
- * How to Play: ported from the "How to Play" guide on the Q-tutorial-of-game
- * branch (old sandbox UI) and updated for this app. It opens by itself the
- * first time someone visits, can be skipped, and can be reopened at any time.
- */
-
 interface TutorialStep {
   title: string;
   body: React.ReactNode;

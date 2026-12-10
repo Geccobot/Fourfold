@@ -17,13 +17,9 @@ interface TurnIndicatorProps {
   game: GameState;
   onPass: () => void;
   passDisabled?: boolean;
-  /** Online: the player at this device. Only they can pass, and the text speaks to them. */
   viewer?: PlayerId | null;
-  /** Display names (the players' chosen names). Defaults to Player One / Player Two. */
   names?: Record<PlayerId, string>;
-  /** Time limit on the current move, if the server set one. */
   timer?: TurnTimerInfo | null;
-  /** Called when the current move's time runs out. */
   onTimeUp?: () => void;
 }
 

@@ -10,15 +10,11 @@ const DEFAULT_NAMES: Record<PlayerId, string> = { player1: "Player One", player2
 interface RoundSummaryProps {
   round: CompletedRoundView;
   roundWins: Record<PlayerId, number>;
-  /** True when this round decided the whole match. */
   matchOver?: boolean;
-  /** When given, the summary is shown as a pop-up the player closes to continue. */
   onContinue?: () => void;
-  /** Display names. Defaults to Player One / Player Two. */
   names?: Record<PlayerId, string>;
 }
 
-/** Explains how a finished round was decided, lane by lane, before the board resets. */
 export function RoundSummary({ round, roundWins, matchOver = false, onContinue, names = DEFAULT_NAMES }: RoundSummaryProps) {
   const playerName = (player: PlayerId) => names[player];
   const body = (

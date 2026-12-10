@@ -3,15 +3,12 @@ import type { Module } from "@fourfold/game-engine/types";
 
 export interface ModuleStatus {
   locked: boolean;
-  /** Short badge text, e.g. "Locked" or "Locked · T2". */
   lockLabel: string;
-  /** Full explanation for tooltips and screen readers. */
   lockText: string;
   protected: boolean;
   protectText: string;
 }
 
-/** What the board should say about a module's lock and protection. Both are public. */
 export function getModuleStatus(
   module: Pick<Module, "lockedThroughTurn" | "protectedFromReduction">,
   turn: number,

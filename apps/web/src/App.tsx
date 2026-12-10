@@ -8,7 +8,6 @@ import { OnlineSetup } from "./pages/OnlineSetup";
 import { HowToPlay } from "./components/tutorial/HowToPlay";
 import { ONLINE_POLL_MS, useGameStore } from "./stores/gameStore";
 
-/** A join code from a shared link such as http://host:5173/?join=ABC123. */
 function readJoinCode(): string {
   const code = new URLSearchParams(window.location.search).get("join");
   return code ? code.trim().toUpperCase() : "";
@@ -23,17 +22,14 @@ export default function App() {
   const refreshOnline = useGameStore((state) => state.refreshOnline);
   const resumeOnline = useGameStore((state) => state.resumeOnline);
   const [joinCode] = useState(readJoinCode);
-  // Where the deck forge returns to.
   const [forgeReturn, setForgeReturn] = useState<"home" | "local-setup" | "online-setup">("home");
 
-  // After a refresh, rejoin this tab's online seat; a shared link opens the join form.
   useEffect(() => {
     void resumeOnline().then(() => {
       if (joinCode && !useGameStore.getState().online) openScreen("online-setup");
     });
   }, [resumeOnline, openScreen, joinCode]);
 
-  // Online, keep asking the server for the opponent's moves (or whether they joined).
   const polling = mode === "online" && online !== null;
   useEffect(() => {
     if (!polling) return;
@@ -47,10 +43,6 @@ export default function App() {
   };
 
   return (
-    // Each screen fades in. There is deliberately no exit animation: an
-    // AnimatePresence "wait" transition waited on every animated card that had
-    // ever been on the outgoing screen and could hang after a full match,
-    // leaving a blank page instead of the next screen.
     <>
       <motion.div key={screen} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
         {screen === "home" && (

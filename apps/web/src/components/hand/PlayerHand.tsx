@@ -10,9 +10,7 @@ interface PlayerHandProps {
   active: boolean;
   selectedCardId: string | null;
   onSelect: (id: string) => void;
-  /** Hand size when the cards themselves are not sent (the opponent's hand online). */
   count?: number;
-  /** Shown instead of "Player One" / "Player Two", e.g. "You". */
   label?: string;
 }
 

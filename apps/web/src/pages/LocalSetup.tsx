@@ -10,11 +10,9 @@ import { useGameStore } from "../stores/gameStore";
 
 interface LocalSetupProps {
   onBack: () => void;
-  /** Open the deck forge on this player's deck. */
   onCustomize: (player: PlayerId) => void;
 }
 
-/** Same-device match: each player picks a prebuilt deck or their own custom deck. */
 export function LocalSetup({ onBack, onCustomize }: LocalSetupProps) {
   const decks = useGameStore((state) => state.decks);
   const loadDeck = useGameStore((state) => state.loadDeck);

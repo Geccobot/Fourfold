@@ -1,6 +1,5 @@
 import type { PlayerId, ResolutionEvent } from "@fourfold/game-engine/types";
 
-/** How an event reads at a glance: good, bad, protective, routine or nothing happened. */
 export type EventTone = "gain" | "loss" | "guard" | "info" | "quiet";
 
 export type EventIcon =
@@ -45,7 +44,6 @@ export function eventKind(type: ResolutionEvent["type"]): { tone: EventTone; ico
   return KINDS[type] ?? { tone: "info", icon: "spark" };
 }
 
-/** Plain words for the engine's trigger names ("activated onTurnEnd"). */
 const TRIGGER_TEXT: Record<string, string> = {
   onReveal: "when revealed",
   onTurnStart: "at the start of the turn",
@@ -62,10 +60,6 @@ const TRIGGER_TEXT: Record<string, string> = {
   onSpellPlayed: "when a spell was played",
 };
 
-/**
- * Engine messages say "player1" and "activated onTurnEnd"; show the names
- * the players chose and plain words instead.
- */
 export function eventText(message: string, names: Record<PlayerId, string>): string {
   return message
     .replace(/\bplayer([12])\b/g, (_, n: string) => names[`player${n}` as PlayerId])

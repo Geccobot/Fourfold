@@ -2,7 +2,6 @@ import app from "./app.js";
 import { sweepMatches } from "./services/matchService.js";
 import { sweepLobbies } from "./services/onlineService.js";
 
-/** Matches and lobbies live in memory: drop old ones every 5 minutes. */
 const SWEEP_INTERVAL_MS = 5 * 60_000;
 
 const start = async () => {
@@ -22,7 +21,6 @@ const start = async () => {
 
         console.log(`\x1b[1;36m  Local:  \x1b[4;36mhttp://localhost:${port}\x1b[0m`);
         console.log(`\x1b[1;33m  Health: \x1b[4;33mhttp://localhost:${port}/health\x1b[0m`);
-
 
     } catch (error) {
         app.log.error(error);

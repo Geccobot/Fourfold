@@ -113,7 +113,6 @@ describe("online matches", () => {
     const [activeToken, otherToken] =
       active === "player1" ? [hostSeat.token, guestSeat.token] : [guestSeat.token, hostSeat.token];
 
-    // The other player cannot act as the active one by claiming their seat.
     const impersonation = await app.inject({
       method: "POST",
       url: `/api/matches/${matchId}/actions/pass`,
@@ -122,7 +121,6 @@ describe("online matches", () => {
     });
     expect(impersonation.statusCode).toBe(403);
 
-    // With the right token no `player` is needed.
     const pass = await app.inject({
       method: "POST",
       url: `/api/matches/${matchId}/actions/pass`,

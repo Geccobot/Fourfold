@@ -22,7 +22,6 @@ function sendError(reply: FastifyReply, error: unknown, fallback: string) {
     });
 }
 
-/** Host a game: returns the join code to share and the host's seat token. */
 export async function createOnlineMatchController(
     request: FastifyRequest,
     reply: FastifyReply,
@@ -37,7 +36,6 @@ export async function createOnlineMatchController(
     }
 
     try {
-        // Check the host's deck now, rather than when someone tries to join.
         const { deck, name, deckName } = parsed.data;
         validateDeck(deck);
         return reply.status(201).send(createLobby(deck, { name, deckName }));
@@ -46,7 +44,6 @@ export async function createOnlineMatchController(
     }
 }
 
-/** Join a hosted game with a code: starts the match and returns the guest's seat token. */
 export async function joinOnlineMatchController(
     request: FastifyRequest<{ Params: { code: string } }>,
     reply: FastifyReply,
@@ -68,7 +65,6 @@ export async function joinOnlineMatchController(
     }
 }
 
-/** Polled by the host while waiting: has an opponent joined yet? */
 export async function getOnlineMatchController(
     request: FastifyRequest<{ Params: { code: string } }>,
     reply: FastifyReply,
@@ -84,7 +80,6 @@ export async function getOnlineMatchController(
     }
 }
 
-/** The host cancels a game nobody has joined yet. */
 export async function cancelOnlineMatchController(
     request: FastifyRequest<{ Params: { code: string } }>,
     reply: FastifyReply,

@@ -10,13 +10,6 @@ import type {
 
 const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 
-/**
- * Where the API lives. `VITE_API_BASE_URL` usually points at
- * http://localhost:3000, which only works on the machine running the server.
- * A second device on the network opens the app at this machine's address, so
- * there the app calls its own origin and the Vite dev server forwards `/api`
- * to the backend (see vite.config.ts). An empty string means "same origin".
- */
 export function resolveApiUrl(
   configured: string | undefined,
   pageHost: string | undefined,
@@ -31,7 +24,6 @@ export function resolveApiUrl(
       return "";
     }
   } catch {
-    // Not an absolute URL (e.g. "" or "/"): use it as a relative base.
   }
 
   return base;
@@ -42,14 +34,10 @@ const API_URL = resolveApiUrl(
   typeof window === "undefined" ? undefined : window.location.hostname,
 );
 
-/** Base for match requests: the configured API, or this origin via the dev proxy. */
 const MATCH_API_URL = API_URL ?? "";
-
-// ---------- Online seat token ----------
 
 let playerToken: string | null = null;
 
-/** In an online match, every request carries the player's secret seat token. */
 export function setPlayerToken(token: string | null) {
   playerToken = token;
 }
@@ -75,11 +63,8 @@ export async function fetchCardCatalog(): Promise<CardDefinition[]> {
   return response.json() as Promise<CardDefinition[]>;
 }
 
-// ---------- Match API ----------
-
 export type PlayerId = "player1" | "player2";
 
-/** What a player calls themselves and their deck. Blank means the default. */
 export interface PlayerInfo {
   name: string;
   deckName: string;
@@ -189,12 +174,10 @@ export interface MatchCard {
   owner: PlayerId;
 }
 
-/** A paused effect waiting for a player's answer (e.g. rearranging the top of the deck). */
 export type PendingDecisionView = PendingDecision & {
   cards: { id: string; cardId: string }[];
 };
 
-/** A finished round, kept so the client can explain how it was decided. */
 export interface CompletedRoundView {
   round: number;
   startingPlayer: PlayerId;
@@ -218,24 +201,13 @@ export interface MatchStateResponse {
   roundStartingPlayer: PlayerId;
   roundWins: Record<PlayerId, number>;
   winner: PlayerId | null;
-  /** In an online match the opponent's hand is empty: only its size is sent. */
   hands: Record<PlayerId, MatchCard[]>;
   handCounts?: Record<PlayerId, number>;
-  /** True for a two-device match. */
   online?: boolean;
-  /** The seat this state was prepared for (online), or null (local). */
   viewer?: PlayerId | null;
-  /** Each player's name and deck name. */
   players?: Record<PlayerId, PlayerInfo>;
-  /** Why the match ended, once it has ("forfeit" when a player left). */
   endReason?: "round-victory" | "resource-exhaustion" | "mutual-exhaustion" | "forfeit" | null;
-  /** Online only: whether each player is still connected, or chose to leave. */
   presence?: Record<PlayerId, { connected: boolean; left: boolean }> | null;
-  /**
-   * When the current move's time runs out (ms since epoch, server clock);
-   * then the server passes for that player. serverNow is the server's clock
-   * when it answered, to correct for this device's clock being off.
-   */
   turnTimer?: { deadline: number; limitMs: number; serverNow: number } | null;
   modules: GameState["modules"];
   pendingActions: GameState["pendingActions"];
@@ -272,8 +244,6 @@ export async function submitDecision(
   return response.json();
 }
 
-// ---------- Online (two-device) matches ----------
-
 export interface OnlineSeat {
   code: string;
   player: PlayerId;
@@ -293,7 +263,6 @@ async function readError(response: Response, fallback: string): Promise<never> {
   throw new Error(error?.error ?? `${fallback} (${response.status}).`);
 }
 
-/** Host a game. Returns the join code to share and this player's seat. */
 export async function createOnlineMatch(
   deck: string[],
   info: Partial<PlayerInfo> = {},
@@ -309,7 +278,6 @@ export async function createOnlineMatch(
   return response.json() as Promise<OnlineSeat>;
 }
 
-/** Join a hosted game by its code. The match starts straight away. */
 export async function joinOnlineMatch(
   code: string,
   deck: string[],
@@ -329,7 +297,6 @@ export async function joinOnlineMatch(
   return response.json() as Promise<OnlineSeat>;
 }
 
-/** Has an opponent joined yet? Needs this player's seat token. */
 export async function fetchOnlineMatch(code: string): Promise<OnlineStatus> {
   const response = await fetch(
     `${MATCH_API_URL}/api/online-matches/${encodeURIComponent(code)}`,
@@ -341,7 +308,6 @@ export async function fetchOnlineMatch(code: string): Promise<OnlineStatus> {
   return response.json() as Promise<OnlineStatus>;
 }
 
-/** Leave an online match. A match still in progress is forfeited to the opponent. */
 export async function leaveMatch(matchId: string): Promise<void> {
   const response = await fetch(`${MATCH_API_URL}/api/matches/${matchId}/leave`, {
     method: "POST",
@@ -351,7 +317,6 @@ export async function leaveMatch(matchId: string): Promise<void> {
   if (!response.ok) return readError(response, "Could not leave the match");
 }
 
-/** The host cancels a game nobody has joined yet. */
 export async function cancelOnlineMatch(code: string): Promise<void> {
   const response = await fetch(
     `${MATCH_API_URL}/api/online-matches/${encodeURIComponent(code)}/cancel`,

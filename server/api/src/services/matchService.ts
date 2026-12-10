@@ -11,7 +11,6 @@ import { playMatchCard } from "@fourfold/game-engine/match";
 import { submitMatchDecision } from "@fourfold/game-engine/match";
 import type { EffectTargets } from "@fourfold/game-engine/types";
 
-/** What players call themselves and their decks. Shown to both players. */
 export interface PlayerInfo {
     name: string;
     deckName: string;
@@ -39,7 +38,6 @@ interface CreateMatchInput {
     player2Deck: string[];
     mode: "standard" | "sandbox";
     players?: Partial<Record<PlayerId, PlayerInfoInput>>;
-    /** Online matches only: the secret token of each player's seat. */
     seats?: Record<PlayerId, string>;
 }
 
@@ -47,40 +45,21 @@ interface StoredMatch {
     id: string;
     state: MatchState;
     createdAt: Date;
-    /** Last time anyone looked at or acted in this match (ms since epoch). */
     lastActivity: number;
-    /** Whose move it is and when their clock started (see TURN_TIME_LIMIT_MS). */
     window?: { key: string; startedAt: number };
     players: Record<PlayerId, PlayerInfo>;
-    /**
-     * Set for online (two-device) matches. Each request must then carry a
-     * seat token, which decides the acting player and which hand is shown.
-     * Local (same-device) matches have no seats and show both hands.
-     */
     seats?: Record<PlayerId, string>;
-    /** Online only: when each seat last made a request (ms since epoch). */
     lastSeen?: Partial<Record<PlayerId, number>>;
-    /** Online only: seats whose player chose to leave. */
     left?: Partial<Record<PlayerId, boolean>>;
 }
 
-/**
- * Online clients ask for the match state every 1.5 s. A seat silent for this
- * long has probably closed the page or lost its connection. Browsers slow
- * timers in hidden tabs, so this is generous.
- */
 export const PRESENCE_TIMEOUT_MS = 15_000;
 
-/** Note that this seat just made a request. */
 export function touchSeat(match: StoredMatch, player: PlayerId, now = Date.now()) {
     if (!match.seats) return;
     match.lastSeen = { ...match.lastSeen, [player]: now };
 }
 
-/**
- * An online player leaves on purpose. A match still in progress is forfeited
- * to the opponent; a finished one is left as it is.
- */
 export function leaveMatchService(matchId: string, player: PlayerId) {
     const match = findMatch(matchId);
 
@@ -102,11 +81,6 @@ export class SeatError extends Error {
     }
 }
 
-/**
- * Which player is making this request. Local matches trust the body's
- * `player`. Online matches require a seat token; the token decides the player,
- * and a body `player` that disagrees with it is refused.
- */
 export function resolveSeat(
     match: StoredMatch,
     token: string | undefined,
@@ -128,7 +102,6 @@ export function resolveSeat(
 
 const matches = new Map<string, StoredMatch>();
 
-/** Look a match up for a request, noting that it is still in use. */
 function findMatch(matchId: string, now = Date.now()): StoredMatch | undefined {
     const match = matches.get(matchId);
     if (match) {
@@ -138,17 +111,9 @@ function findMatch(matchId: string, now = Date.now()): StoredMatch | undefined {
     return match;
 }
 
-// ---------- Turn timer ----------
-
-/**
- * In online matches, each action window (play, response, final response) and
- * each deck-reorder choice must be answered within this time (25 s, or TURN_TIME_LIMIT_SECONDS), or the server answers for the
- * player: it passes, or keeps the deck order as it is.
- */
 export const TURN_TIME_LIMIT_MS =
     (Number(process.env.TURN_TIME_LIMIT_SECONDS) || 25) * 1000;
 
-/** Identifies whose move it is right now. When it changes, the clock restarts. */
 function windowKey(state: MatchState): string | null {
     if (state.status === "finished") return null;
 
@@ -159,11 +124,6 @@ function windowKey(state: MatchState): string | null {
     return actor ? `${game.round}:${game.turn}:${game.phase}:${actor}` : null;
 }
 
-/**
- * Start the clock when a new window opens (call after every change to the
- * match). Only online matches are timed: players sharing a device can take
- * their time.
- */
 function syncWindow(match: StoredMatch, now = Date.now()) {
     const key = match.seats ? windowKey(match.state) : null;
 
@@ -174,11 +134,6 @@ function syncWindow(match: StoredMatch, now = Date.now()) {
     }
 }
 
-/**
- * Answer every window whose time ran out. Checked whenever the match is
- * looked up, so nothing runs in the background. If nobody was around for a
- * while, each window is timed from when the previous one ran out.
- */
 export function applyTimeouts(match: StoredMatch, now = Date.now()) {
     syncWindow(match, now);
 
@@ -203,29 +158,22 @@ export function applyTimeouts(match: StoredMatch, now = Date.now()) {
                 match.state = passMatchAction(match.state, actor);
             }
         } catch {
-            return; // never let the timer break a match
+            return;
         }
 
         const key = windowKey(match.state);
-        if (key === window.key) return; // nothing moved on: stop rather than loop
+        if (key === window.key) return;
         match.window = key ? { key, startedAt: ranOutAt } : undefined;
     }
 }
 
-/** Whether a match is still stored (without counting as activity). */
 export function hasMatch(matchId: string): boolean {
     return matches.has(matchId);
 }
 
-/** A finished match is kept this long so both players can see the result. */
 export const FINISHED_MATCH_TTL_MS = 30 * 60_000;
-/** A match nobody has touched for this long was abandoned. */
 export const IDLE_MATCH_TTL_MS = 2 * 60 * 60_000;
 
-/**
- * Matches live in memory, so old ones must be dropped or the server slowly
- * runs out of memory. Returns how many were removed.
- */
 export function sweepMatches(now = Date.now()): number {
     let removed = 0;
 
@@ -256,7 +204,6 @@ export function createMatchService(input: CreateMatchInput) {
                 : DEFAULT_DECK_RULES,
     });
 
-
     const storedMatch: StoredMatch = {
         id: matchId,
         state,
@@ -269,7 +216,6 @@ export function createMatchService(input: CreateMatchInput) {
         ...(input.seats
             ? {
                 seats: { ...input.seats },
-                // Both players are here when the match starts (the guest just joined).
                 lastSeen: { player1: Date.now(), player2: Date.now() },
             }
             : {}),
@@ -285,12 +231,6 @@ export function getMatchService(matchId: string) {
     return findMatch(matchId) ?? null;
 }
 
-/**
- * The match as one client may see it. `viewer` is the seat asking (online
- * matches) or null (local matches, where both players share the screen and
- * both hands are shown). An online viewer never receives the opponent's hand
- * or the cards in the opponent's deck-reorder decision.
- */
 export function getMatchStateService(
     matchId: string,
     viewer: PlayerId | null = null,
@@ -304,9 +244,6 @@ export function getMatchStateService(
 
     const canSee = (player: PlayerId) => !match.seats || viewer === player;
 
-    // A card effect can pause the game until a player answers (for example
-    // rearranging the top of their deck). The client needs to know, and needs
-    // the card ids so it can show the cards in the right order.
     const decision = match.state.game.pendingDecision;
     const pendingDecision = decision
         ? !canSee(decision.player)
@@ -332,7 +269,6 @@ export function getMatchStateService(
 
     return {
         pendingDecision,
-        // Finished rounds, so the client can explain why a round was won.
         completedRounds: match.state.completedRounds.map((round) => ({
             round: round.round,
             startingPlayer: round.startingPlayer,
@@ -347,7 +283,6 @@ export function getMatchStateService(
         round: match.state.game.round,
         turn: match.state.game.turn,
         phase: match.state.game.phase,
-        // Face-down plays must not reveal which card was played or its targets.
         pendingActions: match.state.game.pendingActions.map((action) => ({
             player: action.player,
             phase: action.phase,
@@ -363,8 +298,6 @@ export function getMatchStateService(
         viewer,
         players: match.players,
         endReason: match.state.endReason ?? null,
-        // When the current player's time runs out. serverNow lets the client
-        // correct for its own clock being off.
         turnTimer: match.window
             ? {
                 deadline: match.window.startedAt + TURN_TIME_LIMIT_MS,
@@ -372,8 +305,6 @@ export function getMatchStateService(
                 serverNow: now,
             }
             : null,
-        // Online only: whether each player is still here, so the other one
-        // can be told when their opponent has gone quiet or left.
         presence: match.seats
             ? (Object.fromEntries(
                 (["player1", "player2"] as const).map((player) => {

@@ -54,11 +54,8 @@ function convertHand(
   });
 }
 
-/** A card in a player's hand: its full definition, with `id` being the instance id. */
 export type HandCard = ReturnType<typeof convertHand>[number];
 
-/** The player whose action window is open (the responder during first-response). */
-/** Same match state, ignoring the server clock that every answer carries. */
 function sameState(a: MatchStateResponse, b: MatchStateResponse): boolean {
   const strip = (state: MatchStateResponse) =>
     JSON.stringify({ ...state, turnTimer: state.turnTimer && { ...state.turnTimer, serverNow: 0 } });
@@ -73,18 +70,15 @@ function getActingPlayer(game: MatchStateResponse): PlayerId {
     : game.activePlayer;
 }
 
-/** A card that has been chosen and is waiting for the player to pick its targets. */
 export interface PendingPlay {
   instanceId: string;
   moduleId: number;
   cardName: string;
   slots: TargetSlot[];
-  /** Index of the slot the player is currently choosing for. */
   index: number;
   targets: EffectTargets;
 }
 
-/** This device's seat in an online match. */
 export interface OnlineSession {
   code: string;
   player: PlayerId;
@@ -96,11 +90,8 @@ export interface OnlineSession {
 export type Screen = "home" | "game" | "decks" | "local-setup" | "online-setup";
 export type MatchMode = "local" | "online";
 
-/** How often an online match asks the server for the opponent's moves. */
 export const ONLINE_POLL_MS = 1500;
 
-// The seat token is kept per browser tab, so a refresh rejoins the same seat
-// and two tabs on one computer can be the two players while testing.
 const SESSION_KEY = "fourfold-online-seat";
 
 function saveSession(session: OnlineSession | null) {
@@ -108,7 +99,6 @@ function saveSession(session: OnlineSession | null) {
     if (session) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
     else sessionStorage.removeItem(SESSION_KEY);
   } catch {
-    // Storage unavailable (private mode): the session just won't survive a refresh.
   }
 }
 
@@ -134,51 +124,32 @@ interface GameStore {
   game: MatchStateResponse | null;
   hands: Record<PlayerId, HandCard[]>;
   cardCatalog: CardDefinition[];
-  /** Each player's deck. In a local match both are used; online, you pick one. */
   decks: Record<PlayerId, string[]>;
-  /** Which player's deck the deck forge is editing. */
   deckPlayer: PlayerId;
-  /** Names the players chose for themselves on this device (blank = default). */
   playerNames: Record<PlayerId, string>;
-  /** Names given to each deck slot (blank = the prebuilt deck's name or "Custom deck"). */
   deckNames: Record<PlayerId, string>;
-  /** The name this device uses in online games. */
   onlineName: string;
   selectedCardId: string | null;
   pendingPlay: PendingPlay | null;
-  /** Set when a round has just finished, so the player can see why it was won. */
   roundSummary: CompletedRoundView | null;
   message: string | null;
   loading: boolean;
 
   loadCardCatalog: () => Promise<void>;
-  /** Start a same-device match with Player One's and Player Two's decks. */
   startGame: () => Promise<void>;
-  /** Host an online match with this deck and wait for an opponent. */
   hostOnlineGame: (deck: readonly string[], deckName?: string) => Promise<void>;
-  /** Join an online match by code with this deck. */
   joinOnlineGame: (code: string, deck: readonly string[], deckName?: string) => Promise<void>;
   setPlayerName: (player: PlayerId, name: string) => void;
-  /** Name the deck in a slot (the forge's current slot unless one is given). */
   setDeckName: (name: string, player?: PlayerId) => void;
   setOnlineName: (name: string) => void;
-  /** Fetch the latest online state: whether an opponent joined, or their moves. */
   refreshOnline: () => Promise<void>;
-  /** Fetch the latest match state (local or online), e.g. when a move's time runs out. */
   refreshMatch: () => Promise<void>;
-  /** Pick up this tab's online seat after a page refresh. */
   resumeOnline: () => Promise<void>;
-  /**
-   * Leave the online match on this device: a game in progress is forfeited to
-   * the opponent, a game still waiting for one is cancelled, and the seat
-   * token is forgotten.
-   */
   leaveOnline: () => void;
   openScreen: (screen: Screen) => void;
   setDeckPlayer: (player: PlayerId) => void;
   addDeckCard: (cardId: string) => void;
   removeDeckCard: (cardId: string) => void;
-  /** Replace a player's whole deck, e.g. with a prebuilt starter deck. */
   loadDeck: (cardIds: readonly string[], player?: PlayerId) => void;
   clearDeck: () => void;
   selectCard: (cardId: string | null) => void;
@@ -195,7 +166,6 @@ interface GameStore {
 export const useGameStore = create<GameStore>()(
   persist(
     (set, get) => {
-      /** The player this device acts for: its seat online, whoever's window is open locally. */
       function actingPlayer(game: MatchStateResponse): PlayerId {
         const { mode, online } = get();
         return mode === "online" && online ? online.player : getActingPlayer(game);
@@ -212,11 +182,8 @@ export const useGameStore = create<GameStore>()(
         return cardCatalog;
       }
 
-      /** Store a fresh server state, and flag a round summary if a round just ended. */
       function applyServerState(updatedState: MatchStateResponse) {
         const { game, cardCatalog, selectedCardId, roundSummary, pendingPlay } = get();
-        // A new move began (someone acted, or time ran out): any half-chosen
-        // target belongs to the old one.
         const newMove = game?.turnTimer?.deadline !== updatedState.turnTimer?.deadline;
         const previousRounds = game?.completedRounds?.length ?? 0;
         const rounds = updatedState.completedRounds ?? [];
@@ -224,7 +191,6 @@ export const useGameStore = create<GameStore>()(
           player1: convertHand(updatedState.hands.player1, cardCatalog),
           player2: convertHand(updatedState.hands.player2, cardCatalog),
         };
-        // Keep the player's selection unless that card has left their hand.
         const stillHeld =
           selectedCardId !== null &&
           [...hands.player1, ...hands.player2].some((card) => card.id === selectedCardId);
@@ -242,21 +208,17 @@ export const useGameStore = create<GameStore>()(
         });
       }
 
-      /** Fetch the match and show it, unless nothing changed. */
       async function syncMatchState(matchId: string, isStale: () => boolean) {
         const state = await fetchMatchState(matchId);
         const { game } = get();
 
         if (isStale()) return;
-        // Nothing changed since the last look: leave the screen alone.
         if (game && sameState(state, game)) return;
-        // A move of our own started meanwhile; its response is newer than this one.
         if (get().loading) return;
 
         applyServerState(state);
       }
 
-      /** Seat this device in an online match and show the lobby or the board. */
       async function enterOnline(seat: OnlineSeat, status: OnlineSession["status"]) {
         const online: OnlineSession = {
           code: seat.code,
@@ -288,7 +250,6 @@ export const useGameStore = create<GameStore>()(
         }
       }
 
-      /** Send the card (and any chosen targets) to the server, then refresh the board. */
       async function commitPlay(
         moduleId: number,
         instanceId: string,
@@ -318,7 +279,6 @@ export const useGameStore = create<GameStore>()(
         }
       }
 
-      /** Move to the next choice the card needs, or play it once every choice is made. */
       async function advanceTargeting(targets: EffectTargets) {
         const { pendingPlay, game } = get();
 
@@ -399,7 +359,6 @@ export const useGameStore = create<GameStore>()(
           }
         }
 
-        // A local match never sends a seat token.
         get().leaveOnline();
         set({ loading: true, message: null });
 
@@ -499,11 +458,8 @@ export const useGameStore = create<GameStore>()(
       refreshOnline: async () => {
         const { online, mode, loading } = get();
 
-        // Skip while this device's own request is in flight; it refreshes afterwards.
         if (mode !== "online" || !online || loading) return;
 
-        // The player may leave (or start another game) while a request is out;
-        // a late answer must not drag the old match back onto the screen.
         const stale = () => get().online?.token !== online.token;
 
         try {
@@ -545,7 +501,6 @@ export const useGameStore = create<GameStore>()(
             status.status,
           );
         } catch {
-          // The server restarted or the game is gone: forget the seat.
           get().leaveOnline();
         }
       },
@@ -555,8 +510,6 @@ export const useGameStore = create<GameStore>()(
 
         if (!online) return;
 
-        // Tell the server (best effort: leaving still works offline). The
-        // request picks up the seat token now, before it is cleared below.
         const notify =
           online.status === "waiting"
             ? cancelOnlineMatch(online.code)
@@ -613,7 +566,6 @@ export const useGameStore = create<GameStore>()(
       loadDeck: (cardIds, player) => {
         const { decks, deckNames, deckPlayer } = get();
         const slot = player ?? deckPlayer;
-        // A freshly loaded deck goes by its prebuilt name until renamed.
         set({
           decks: { ...decks, [slot]: [...cardIds] },
           deckNames: { ...deckNames, [slot]: "" },
@@ -640,7 +592,6 @@ export const useGameStore = create<GameStore>()(
         const slots = card ? getTargetSlots(card) : [];
         const index = findNextSlot(slots, 0, { game, player, chosen: {} });
 
-        // Nothing to choose (or nothing legal to choose yet): play straight away.
         if (index === -1) {
           await commitPlay(
             moduleId,
@@ -669,7 +620,6 @@ export const useGameStore = create<GameStore>()(
       chooseTarget: async (value) => {
         const { pendingPlay, game, loading } = get();
 
-        // A request is already in flight (e.g. a double-click): ignore the repeat.
         if (!pendingPlay || !game || loading) return;
 
         const slot = pendingPlay.slots[pendingPlay.index];
@@ -726,7 +676,6 @@ export const useGameStore = create<GameStore>()(
       pass: async () => {
         const { matchId, game, loading } = get();
 
-        // A request is already in flight (e.g. a double-click on Pass): ignore the repeat.
         if (!matchId || !game || loading) return;
 
         const player = actingPlayer(game);
@@ -751,8 +700,6 @@ export const useGameStore = create<GameStore>()(
     },
     {
       name: "fourfold-deck",
-      // v0 defaulted to the whole catalog (not a legal deck); v1 had one deck
-      // shared by both players; v2 keeps a deck per player.
       version: 2,
       migrate: (persisted, version) => {
         const saved = (persisted ?? {}) as { deckIds?: unknown; decks?: Record<string, unknown> };

@@ -9,10 +9,8 @@ import {
   submitDecisionService,
 } from "../src/services/matchService.js";
 
-// The server registers the alpha cards when it starts.
 beforeAll(() => registerAlphaCards());
 
-// 20 cards, at most 2 copies of each, using the standard deck rules.
 const DECK = [
   "ember-knight", "scorching-ruin", "drowned-oracle", "tidal-insight", "gale-wanderer",
   "displacement", "stone-warden", "FAL-W02", "FAL-F01", "FAL-F02",
@@ -30,12 +28,11 @@ describe("match state sent to the client", () => {
     const other = active === "player1" ? "player2" : "player1";
     const moduleId = active === "player1" ? 0 : 3;
 
-    // Put the Many-Eyed creature (reorder the top 3 cards) in the active player's hand.
     match.state.players[active].hand.push({ id: "many-eyed-1", cardId: "FAL-W02", owner: active });
 
     playCardService(id, active, moduleId, "many-eyed-1");
-    passMatchService(id, other); // first response
-    passMatchService(id, active); // final response: the turn resolves
+    passMatchService(id, other);
+    passMatchService(id, active);
 
     const paused = getMatchStateService(id)!;
     expect(paused.pendingDecision).toBeDefined();
@@ -43,7 +40,6 @@ describe("match state sent to the client", () => {
     expect(paused.pendingDecision!.cards).toHaveLength(3);
     expect(paused.pendingDecision!.cards.every((card) => card.cardId !== "")).toBe(true);
 
-    // Nobody can act until the decision is answered.
     expect(() => passMatchService(id, active)).toThrow();
 
     const reversed = [...paused.pendingDecision!.cardInstanceIds].reverse();
@@ -52,7 +48,6 @@ describe("match state sent to the client", () => {
     const resumed = getMatchStateService(id)!;
     expect(resumed.pendingDecision).toBeUndefined();
     expect(resumed.turn).toBe(2);
-    // The next turn drew the first card of the chosen order, and the other two follow it.
     const { hand, deck } = match.state.players[active];
     expect(hand.some((card) => card.id === reversed[0])).toBe(true);
     expect(deck.slice(0, 2).map((card) => card.id)).toEqual(reversed.slice(1));
@@ -102,7 +97,6 @@ describe("match state sent to the client", () => {
 
     expect(getMatchStateService(id)!.completedRounds).toEqual([]);
 
-    // Three turns of everyone passing ends round 1.
     for (let turn = 0; turn < 3; turn++) {
       passMatchService(id, match.state.game.activePlayer);
       passMatchService(id, match.state.game.activePlayer === "player1" ? "player2" : "player1");

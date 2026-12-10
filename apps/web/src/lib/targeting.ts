@@ -6,47 +6,27 @@ import type {
   PlayerId,
 } from "@fourfold/game-engine/types";
 
-/**
- * Targeting helpers.
- *
- * The engine resolves card effects when the turn ends, using the choices the
- * player made when they PLAYED the card (the `targets` object). If a choice is
- * missing the effect fizzles ("had no valid enemy target"). These helpers read
- * a card's effect definition, work out which choices the engine needs, and
- * work out which things on the board are legal to pick.
- */
-
 export type TargetKind = "creature" | "support" | "spell" | "module";
 export type TargetRelationship = "friendly" | "enemy" | "any";
 export type TargetValue = string | number;
 
 export interface TargetSlot {
-  /** Which field of EffectTargets this choice fills. */
   key: keyof EffectTargets;
   kind: TargetKind;
   relationship: TargetRelationship;
-  /** Short instruction shown to the player. */
   prompt: string;
-  /** The engine has a sensible default if this is skipped. */
   optional?: boolean;
-  /** Only face-down creatures can be picked (reveal effects). */
   unrevealedOnly?: boolean;
-  /** Revealed creatures above this score are not valid (destroy effects). */
   maxScore?: number;
-  /** Exclude the module that contains the creature already chosen for this key. */
   notInModuleOf?: keyof EffectTargets;
 }
 
 export interface TargetContext {
   game: Pick<GameState, "modules" | "pendingSpells">;
-  /** The player who is playing the card. */
   player: PlayerId;
-  /** Choices already made for earlier slots of the same card. */
   chosen: EffectTargets;
 }
 
-// Effects such as "source" or "friendly-in-source-lane" pick their own
-// targets. Only effects with no selector (or "selected") ask the player.
 function needsPick(action: EffectAction): boolean {
   const selector = (action as { target?: string }).target;
   return selector === undefined || selector === "selected";
@@ -124,7 +104,6 @@ function slotsForAction(action: EffectAction): TargetSlot[] {
           prompt: "Choose a friendly creature to move",
         },
       ];
-      // Cyclic movement picks its own destination.
       if (!action.cyclic) {
         slots.push({
           key: "destinationModuleId",
@@ -235,7 +214,6 @@ function slotsForAction(action: EffectAction): TargetSlot[] {
   }
 }
 
-/** Every choice a card needs from the player when it is played. */
 export function getTargetSlots(card: Pick<CardDefinition, "effects">): TargetSlot[] {
   const slots: TargetSlot[] = [];
   for (const effect of card.effects ?? []) {
@@ -257,7 +235,6 @@ function matchesRelationship(
   return relationship === "friendly" ? owner === player : owner !== player;
 }
 
-/** Ids (or module numbers) the player may legally pick for this slot right now. */
 export function getCandidates(slot: TargetSlot, ctx: TargetContext): TargetValue[] {
   const { game, player, chosen } = ctx;
 
@@ -285,7 +262,6 @@ export function getCandidates(slot: TargetSlot, ctx: TargetContext): TargetValue
           ) {
             continue;
           }
-          // The same creature cannot fill two slots (e.g. both halves of a swap).
           if (Object.values(chosen).includes(creature.id)) continue;
           result.push(creature.id);
         }
@@ -313,11 +289,6 @@ export function getCandidates(slot: TargetSlot, ctx: TargetContext): TargetValue
   }
 }
 
-/**
- * Index of the first slot at or after `from` that has something to pick.
- * Slots with no legal choice are skipped (the effect then fizzles, which is
- * the correct game outcome), so a player is never blocked from playing a card.
- */
 export function findNextSlot(
   slots: readonly TargetSlot[],
   from: number,

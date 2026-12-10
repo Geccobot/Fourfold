@@ -1,6 +1,3 @@
-// Production build. The game engine package ships TypeScript source, which
-// Node cannot load from a dependency, so it is bundled into the output.
-// Every other package stays external and is loaded from node_modules.
 import { build } from "esbuild";
 
 await build({

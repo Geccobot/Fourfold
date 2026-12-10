@@ -36,7 +36,7 @@ describe("cleaning up old matches and lobbies", () => {
 
   it("keeps a match in progress while it is being played, and drops it once abandoned", () => {
     const { id } = createMatchService({ player1Deck: DECK, player2Deck: DECK, mode: "standard" });
-    const lastUse = getMatchService(id)!.lastActivity; // looking it up counts as use
+    const lastUse = getMatchService(id)!.lastActivity;
 
     sweepMatches(lastUse + FINISHED_MATCH_TTL_MS + 1000);
     expect(hasMatch(id)).toBe(true);

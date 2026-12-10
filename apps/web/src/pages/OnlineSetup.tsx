@@ -11,11 +11,9 @@ import { useGameStore } from "../stores/gameStore";
 interface OnlineSetupProps {
   onBack: () => void;
   onDecks: () => void;
-  /** A join code from the page link (?join=CODE), to prefill the form. */
   initialCode?: string;
 }
 
-/** Two-device match: host and share a code, or join with one. Then wait for the opponent. */
 export function OnlineSetup({ onBack, onDecks, initialCode = "" }: OnlineSetupProps) {
   const online = useGameStore((state) => state.online);
   const decks = useGameStore((state) => state.decks);
@@ -39,7 +37,6 @@ export function OnlineSetup({ onBack, onDecks, initialCode = "" }: OnlineSetupPr
 
   const firstLegal = options.find((option) => option.cards.length === DECK_SIZE);
   const [deck, setDeck] = useState<readonly string[]>(firstLegal?.cards ?? []);
-  // The chosen option's name, sent to the opponent with the deck.
   const [chosenDeckName, setChosenDeckName] = useState(firstLegal?.name ?? "");
   const [code, setCode] = useState(initialCode);
   const [copied, setCopied] = useState(false);
@@ -54,7 +51,6 @@ export function OnlineSetup({ onBack, onDecks, initialCode = "" }: OnlineSetupPr
         await navigator.clipboard.writeText(link);
         setCopied(true);
       } catch {
-        // Clipboard needs https or localhost; the link is on screen to copy by hand.
       }
     };
 

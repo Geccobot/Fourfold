@@ -24,7 +24,6 @@ export async function matchRoutes(app: FastifyInstance) {
   app.get("/matches/:matchId/state", getMatchStateController);
   app.post("/matches/:matchId/leave", leaveMatchController);
 
-  // Online (two-device) matches: host with a deck, share the code, join with a deck.
   app.post("/online-matches", createOnlineMatchController);
   app.get("/online-matches/:code", getOnlineMatchController);
   app.post("/online-matches/:code/join", joinOnlineMatchController);

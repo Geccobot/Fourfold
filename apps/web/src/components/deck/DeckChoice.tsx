@@ -10,7 +10,6 @@ export interface DeckOption {
   element?: string;
 }
 
-/** The four prebuilt decks, as choices. */
 export const STARTER_OPTIONS: DeckOption[] = STARTER_DECKS.map((deck) => ({
   key: deck.id,
   name: deck.name,
@@ -22,12 +21,10 @@ export const STARTER_OPTIONS: DeckOption[] = STARTER_DECKS.map((deck) => ({
 interface DeckChoiceProps {
   label: string;
   options: DeckOption[];
-  /** The deck currently chosen; the option with the same cards is highlighted. */
   selected: readonly string[];
   onSelect: (option: DeckOption) => void;
 }
 
-/** A row of deck buttons. Decks that are not exactly 20 cards cannot be picked. */
 export function DeckChoice({ label, options, selected, onSelect }: DeckChoiceProps) {
   return (
     <div className="deck-choice" role="group" aria-label={label}>

@@ -39,7 +39,6 @@ interface TurnEventListProps {
   names: Record<PlayerId, string>;
 }
 
-/** One line per effect, with an icon and colour for what kind of thing happened. */
 export function TurnEventList({ events, names }: TurnEventListProps) {
   return (
     <ol className="turn-event-list">
@@ -70,7 +69,6 @@ function initiallyOpen(): boolean {
   }
 }
 
-/** The effects of the turn that just resolved. Can be folded away; the choice is remembered. */
 export function TurnEvents({ events, names }: TurnEventListProps) {
   const [open, setOpen] = useState(initiallyOpen);
 
@@ -79,7 +77,6 @@ export function TurnEvents({ events, names }: TurnEventListProps) {
       try {
         localStorage.setItem(OPEN_KEY, value ? "0" : "1");
       } catch {
-        // Not remembered; it still toggles.
       }
       return !value;
     });

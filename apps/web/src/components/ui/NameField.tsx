@@ -6,7 +6,6 @@ interface NameFieldProps {
   onChange: (value: string) => void;
 }
 
-/** A labelled text box for a player or deck name. */
 export function NameField({ label, value, placeholder, maxLength, onChange }: NameFieldProps) {
   return (
     <label className="name-field">

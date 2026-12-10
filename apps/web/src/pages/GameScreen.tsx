@@ -54,9 +54,6 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
 
   if (!game) return null;
 
-  // Online, this device is one seat: the board is drawn from its side and it
-  // only acts in its own windows. Locally both players share the screen.
-  // The server decides the seat from this tab's secret token; trust it first.
   const viewer = mode === "online" && online ? (game.viewer ?? online.player) : null;
   const homePlayer = viewer ?? "player1";
   const awayPlayer = homePlayer === "player1" ? "player2" : "player1";
@@ -65,7 +62,6 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
     onBack();
   };
 
-  // The names the players chose (sent by the server), e.g. "Ana" and "Ben".
   const names = {
     player1: playerLabel("player1", game.players?.player1.name),
     player2: playerLabel("player2", game.players?.player2.name),
@@ -141,7 +137,6 @@ export function GameScreen({ onBack, onDecks }: GameScreenProps) {
   const currentActor = getCurrentActor(game);
   const actor = viewer ? (currentActor === viewer ? viewer : null) : currentActor;
 
-  // While a card is waiting for its targets, the board highlights what can be picked.
   const targetSlot = pendingPlay ? pendingPlay.slots[pendingPlay.index] : null;
   const targeting =
     pendingPlay && targetSlot && actor

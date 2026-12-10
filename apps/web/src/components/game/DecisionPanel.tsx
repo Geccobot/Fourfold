@@ -11,11 +11,9 @@ interface DecisionPanelProps {
   catalog: CardDefinition[];
   busy: boolean;
   onSubmit: (order: string[]) => void;
-  /** The deciding player's display name. */
   playerName?: string;
 }
 
-/** Lets a player rearrange the top cards of their deck when a card effect asks them to. */
 export function DecisionPanel({ decision, catalog, busy, onSubmit, playerName }: DecisionPanelProps) {
   const [order, setOrder] = useState<string[]>(decision.cardInstanceIds);
   const byInstance = new Map(decision.cards.map((card) => [card.id, card.cardId]));

@@ -9,7 +9,6 @@ import { getModuleStatus } from "../../lib/moduleStatus";
 
 export const laneNames = ["The Cinder March", "Moonwater Basin", "Skyroot Pass"];
 
-/** What the player is currently being asked to pick on the board. */
 export interface TargetingView {
   kind: TargetKind;
   validIds: ReadonlySet<TargetValue>;
@@ -22,11 +21,8 @@ interface BattlefieldProps {
   onPlace: (moduleId: number) => void;
   targeting?: TargetingView | null;
   onTarget?: (value: TargetValue) => void;
-  /** Rules text for each catalog card id, so revealed cards say what they do. */
   cardText?: ReadonlyMap<string, string>;
-  /** The player sitting at this screen, drawn on the home side (Player One locally). */
   homePlayer?: PlayerId;
-  /** Display names. Defaults to Player One / Player Two. */
   names?: Record<PlayerId, string>;
 }
 
@@ -56,7 +52,6 @@ export function Battlefield({
       </div>
       <div className="lane-list">
         {laneNames.map((name, laneId) => {
-          // Lane i is module i (Player One) against module i + 3 (Player Two).
           const moduleOf = (player: PlayerId) =>
             game.modules.find((module) => module.id === (player === "player1" ? laneId : laneId + 3));
           const upper = moduleOf(awayPlayer);
@@ -138,7 +133,6 @@ function ModuleZone({
   onTarget,
   cardText,
 }: ModuleZoneProps) {
-  // Lock and protection are public: both players see them on the board.
   const status = getModuleStatus(module, game.turn);
   const { locked, lockText, protectText: shieldText } = status;
   const shielded = status.protected;
@@ -173,8 +167,6 @@ function ModuleZone({
     </>
   );
 
-  // While choosing a target the zone is not a placement button, so the cards
-  // inside it can be clicked on their own.
   if (targeting) {
     const moduleIsTarget = targeting.kind === "module" && targeting.validIds.has(module.id);
     const pick = () => onTarget?.(module.id);
@@ -225,7 +217,6 @@ interface TargetableProps {
   children: ReactNode;
 }
 
-/** Makes a card on the board pickable while the player is choosing a target. */
 function Targetable({ id, kind, label, targeting, onTarget, children }: TargetableProps) {
   if (!targeting || targeting.kind !== kind) return <>{children}</>;
 
@@ -259,12 +250,10 @@ interface RevealedChipProps {
   name: string;
   element: string;
   cardId?: string;
-  /** Score for creatures, or the card type for supports and spells. */
   badge: ReactNode;
   cardText?: ReadonlyMap<string, string>;
 }
 
-/** A face-up card on the board: its name, score or type, and what it does. */
 function RevealedChip({ name, element, cardId, badge, cardText }: RevealedChipProps) {
   const text = cardId ? cardText?.get(cardId) : undefined;
 

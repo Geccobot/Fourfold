@@ -10,7 +10,6 @@ const deckIdsSchema = z.array(z.string()).length(
 export const PLAYER_NAME_MAX = 24;
 export const DECK_NAME_MAX = 32;
 
-/** A player's chosen name and deck name. Both optional; blank means the default. */
 const playerInfoSchema = z.object({
   name: z.string().trim().max(PLAYER_NAME_MAX, `Names can be at most ${PLAYER_NAME_MAX} characters`).optional(),
   deckName: z.string().trim().max(DECK_NAME_MAX, `Deck names can be at most ${DECK_NAME_MAX} characters`).optional(),
@@ -25,8 +24,6 @@ export const createMatchSchema = z.object({
     .optional(),
 });
 
-// `player` is required in local matches. In online matches the seat token
-// decides the player, so it may be left out.
 export const passActionSchema = z.object({
   player: playerSchema.optional(),
 });

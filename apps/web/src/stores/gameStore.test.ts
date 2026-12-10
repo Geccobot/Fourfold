@@ -5,7 +5,6 @@ import * as api from "../services/api";
 import type { MatchStateResponse } from "../services/api";
 import { useGameStore } from "./gameStore";
 
-// The store talks to the server through these functions, so replace them.
 vi.mock("../services/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../services/api")>()),
   fetchCardCatalog: vi.fn(),
@@ -80,7 +79,6 @@ describe("match store", () => {
     useGameStore.getState().selectCard("p1-card-1");
     await useGameStore.getState().playSelectedCard(0);
 
-    // Nothing is sent yet: the player has to choose the enemy creature first.
     expect(api.playCard).not.toHaveBeenCalled();
     expect(useGameStore.getState().pendingPlay).toMatchObject({
       moduleId: 0,
@@ -380,12 +378,10 @@ describe("online matches", () => {
       online: { code: "ABC234", player: "player1", status: "waiting" },
     });
 
-    // Nobody yet.
     vi.mocked(api.fetchOnlineMatch).mockResolvedValue({ code: "ABC234", player: "player1", status: "waiting", matchId: null });
     await useGameStore.getState().refreshOnline();
     expect(useGameStore.getState().screen).toBe("online-setup");
 
-    // The opponent joins.
     vi.mocked(api.fetchOnlineMatch).mockResolvedValue({ code: "ABC234", player: "player1", status: "started", matchId: "m1" });
     vi.mocked(api.fetchMatchState).mockResolvedValue(makeState("ember-knight", false));
     await useGameStore.getState().refreshOnline();
@@ -420,7 +416,6 @@ describe("online matches", () => {
 
     await useGameStore.getState().pass();
 
-    // The server refuses it if it is not this seat's turn; the client never pretends to be player1.
     expect(api.passTurn).toHaveBeenCalledWith("m1", "player2");
   });
 
@@ -444,7 +439,6 @@ describe("online matches", () => {
     vi.mocked(api.fetchMatchState).mockResolvedValue(makeState("ember-knight", false));
     await useGameStore.getState().joinOnlineGame("ABC234", DECK);
 
-    // A page refresh: the store starts empty, sessionStorage survives.
     useGameStore.setState(useGameStore.getInitialState(), true);
     vi.mocked(api.fetchOnlineMatch).mockResolvedValue({ code: "ABC234", player: "player2", status: "started", matchId: "m1" });
     await useGameStore.getState().resumeOnline();

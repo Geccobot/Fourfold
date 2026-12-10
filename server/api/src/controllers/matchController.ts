@@ -11,7 +11,6 @@ import {
 } from "../services/matchService.js";
 import type { PlayerId } from "@fourfold/game-engine/types";
 
-/** Header an online player sends with every request to prove which seat they hold. */
 export const PLAYER_TOKEN_HEADER = "x-player-token";
 
 function playerToken(request: FastifyRequest): string | undefined {
@@ -19,11 +18,6 @@ function playerToken(request: FastifyRequest): string | undefined {
     return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
-/**
- * The player making this request: the body's `player` in a local match, the
- * seat token's player in an online match. Sends the error reply and returns
- * null if it cannot be decided.
- */
 function actingPlayer(
     request: FastifyRequest,
     reply: FastifyReply,
@@ -289,7 +283,6 @@ export async function submitDecisionController(
     }
 }
 
-/** An online player leaves. A match in progress is forfeited to the opponent. */
 export async function leaveMatchController(
     request: FastifyRequest<{ Params: { matchId: string } }>,
     reply: FastifyReply,

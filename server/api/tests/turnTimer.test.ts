@@ -53,7 +53,7 @@ describe("turn timer (online matches)", () => {
 
   it("restarts the clock when a player acts", () => {
     const { id, match, active } = start();
-    match.window!.startedAt -= TURN_TIME_LIMIT_MS - 5_000; // 5 seconds left
+    match.window!.startedAt -= TURN_TIME_LIMIT_MS - 5_000;
 
     passMatchService(id, active);
 
@@ -65,7 +65,6 @@ describe("turn timer (online matches)", () => {
   it("catches up on every window that ran out while nobody was looking", () => {
     const { id, startedAt } = start();
 
-    // Three windows of one turn ran out: the turn resolved and turn 2 began.
     const state = getMatchStateService(id, null, startedAt + 3 * TURN_TIME_LIMIT_MS + 1000)!;
 
     expect(state.turn).toBe(2);

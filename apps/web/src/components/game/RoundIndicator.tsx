@@ -1,9 +1,7 @@
-
 import type { MatchStateResponse } from "../../services/api";
 
 interface RoundIndicatorProps {
   game: MatchStateResponse;
-  /** Display names. Defaults to Player One / Player Two. */
   names?: Record<"player1" | "player2", string>;
 }
 
